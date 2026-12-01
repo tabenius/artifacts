@@ -14,9 +14,23 @@ export async function verifyPackage(bytes,detached){
  const [manifest,sbom,provenance]=await Promise.all(meta.map(object));
  for(const [name,key] of meta.map((n,i)=>[n,['manifest_sha256','sbom_sha256','provenance_sha256'][i]]))assert.equal(await sha256(await read(name)),detached.predicate[key]);
  assert.equal(manifest.schema,'ragbaz.artifact-package/1');assert.equal(manifest.entrypoint,'index.html');
+ assert.ok(['application/vnd.ragbaz.pwa.v1','application/vnd.ragbaz.builder.pwa.v1'].includes(manifest.artifactType));
+ assert.ok(manifest.payload.some(p=>p.name===manifest.entrypoint),'entrypoint must be inventoried');
+ assert.equal(new Set(manifest.payload.map(p=>p.name)).size,manifest.payload.length,'duplicate payload');
+ assert.ok(manifest.payload.every(p=>!meta.includes(p.name)),'metadata cannot be payload');
+ assert.equal(detached.predicateType,'https://ragbaz.cc/contracts/artifact-package-observation/v1');
  assert.deepEqual(vfs.list().map(x=>x.path).sort(),[...manifest.payload.map(p=>p.name),...meta].sort());
  for(const p of manifest.payload){const data=await read(p.name);assert.equal(p.size,data.length);assert.equal(p.digest,'sha256:'+await sha256(data));}
- assert.equal(provenance._type,'https://in-toto.io/Statement/v1');assert.equal(provenance.subject[0].digest.sha256,detached.predicate.manifest_sha256);
+ assert.equal(provenance._type,'https://in-toto.io/Statement/v1');
+ assert.equal(provenance.predicateType,'https://ragbaz.cc/contracts/artifact-build-observation/v1');
+ assert.equal(provenance.predicate.schema,'ragbaz.artifact-build-observation/1');
+ assert.equal(provenance.subject.length,1);
+ assert.equal(provenance.subject[0].name,meta[0]);
+ assert.equal(provenance.subject[0].digest.sha256,detached.predicate.manifest_sha256);
+ const sourceDigest=manifest.artifactType==='application/vnd.ragbaz.builder.pwa.v1'
+   ? provenance.predicate.builder_source_capsule_sha256 : provenance.predicate.build?.source_archive_sha256;
+ assert.match(sourceDigest,/^[a-f0-9]{64}$/);
+ assert.equal(sourceDigest,detached.predicate.source_archive_sha256,'source archive binding mismatch');
  assert.equal(provenance.predicate.sbom.sha256,detached.predicate.sbom_sha256);
  assert.equal(provenance.predicate.trust,'unsigned-self-observation');assert.equal(detached.predicate.trust,'unsigned-self-observation');
  assert.deepEqual(provenance.predicate.outputs,manifest.payload);

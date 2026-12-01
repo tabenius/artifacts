@@ -26,6 +26,10 @@ test('installed profile builds and verifies; altered scripts refused; evidence t
  const src=new Uint8Array(await readFile(join(dir,'atlas-source-capsule.zip')));
  const v=await readZip(src),r=await buildAtlas(v,await sha256(src));
  const report=await verifyPackage(r.zip,r.statement);assert.equal(report.files,12);
+ const wrongSource=structuredClone(r.statement);wrongSource.predicate.source_archive_sha256='0'.repeat(64);
+ await assert.rejects(verifyPackage(r.zip,wrongSource),/source archive binding mismatch/);
+ const wrongType=structuredClone(r.statement);wrongType.predicateType='https://example.invalid/unknown';
+ await assert.rejects(verifyPackage(r.zip,wrongType));
  await writeFile(join(dir,'deliverable.zip'),r.zip);await writeFile(join(dir,'deliverable.intoto.json'),JSON.stringify(r.statement,null,2)+'\n');
  const tampered=r.zip.slice();tampered[10]^=1;await assert.rejects(verifyPackage(tampered,r.statement));
  const altered=new Map();for(const f of v.list())altered.set(f.path,await v.read(f.path));altered.set('demo/preservation/atlas.js',utf8('throw Error("must never execute")'));
