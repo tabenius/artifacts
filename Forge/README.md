@@ -95,6 +95,10 @@ deleted). Host-pushed mirrors are created with Actions off, so pushing into
 them never runs their workflows; only `forge_ci.py placement set` turns
 Actions on for a repository that opts into local CI.
 
+## Offline CI and artifact widgets
+
+See [local fleet observations](widgets/README.md) for shared read-only widgets for CI runs, placement, mirrors, outputs and Akka build provenance.
+
 ## Contracts
 
 [`contracts/forge-ci.v1.schema.json`](contracts/forge-ci.v1.schema.json)
