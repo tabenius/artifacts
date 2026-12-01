@@ -278,10 +278,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
 dependencies = [
  "cfg-if",
- "js-sys",
  "libc",
  "wasi",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -484,11 +482,12 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 [[package]]
 name = "ragbaz-unit-core"
 version = "0.1.0"
-source = "git+https://github.com/tabenius/ragbaz-unit-core.git?rev=a3de13c7147959ebf16182ad1f7911bc9eea84ea#a3de13c7147959ebf16182ad1f7911bc9eea84ea"
+source = "git+https://github.com/tabenius/ragbaz-unit-core.git?rev=04f0894258dc613010591ada8ef8119af5c113ef#04f0894258dc613010591ada8ef8119af5c113ef"
 dependencies = [
  "chrono",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "uuid",
 ]
@@ -505,7 +504,7 @@ dependencies = [
 [[package]]
 name = "rebsync-core"
 version = "0.1.5"
-source = "git+https://github.com/tabenius/rebsync.git?rev=ba28776a5ee6ed92c8f4e097a846a1d74e2676cc#ba28776a5ee6ed92c8f4e097a846a1d74e2676cc"
+source = "git+https://github.com/tabenius/rebsync.git?rev=38ed3757a126b7a5562c79b05b6fd96961c869c8#38ed3757a126b7a5562c79b05b6fd96961c869c8"
 dependencies = [
  "anyhow",
  "base64",

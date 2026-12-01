@@ -81,3 +81,14 @@ browser, Android or offline runtime support. Build source capsules must
 include exact Rust sources, cargo lock/cache and toolchain information
 if the component becomes a release dependency; no such vendoring or
 runtime replacement has occurred in this pilot.
+
+## Pin refresh — 2026-12-01 (evening)
+
+The probe now pins rebsync `38ed3757a126b7a5562c79b05b6fd96961c869c8` and
+ragbaz-unit-core `04f0894258dc613010591ada8ef8119af5c113ef`, the current
+mains; RebSync pins the same unit revision, so one unit-core version is in
+use. The native, browser-wasm, WASI and component-versus-JS gates pass
+unchanged. Unit-core `04f0894` adds, additively, the reconciliations listed
+above: a durable fallible `MachineId::try_get_or_create`, `HostFacts` with
+known/unknown/unsupported/denied facts, `BlobReader` range reads by digest,
+and canonical decimal-string codecs for 64-bit integers in JSON.

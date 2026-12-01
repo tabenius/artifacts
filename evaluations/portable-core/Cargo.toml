@@ -15,6 +15,6 @@ default = []
 component = ["dep:wit-bindgen"]
 
 [dependencies]
-rebsync-core = { git = "https://github.com/tabenius/rebsync.git", rev = "ba28776a5ee6ed92c8f4e097a846a1d74e2676cc", default-features = false }
-ragbaz-unit-core = { git = "https://github.com/tabenius/ragbaz-unit-core.git", rev = "a3de13c7147959ebf16182ad1f7911bc9eea84ea", default-features = false }
+rebsync-core = { git = "https://github.com/tabenius/rebsync.git", rev = "38ed3757a126b7a5562c79b05b6fd96961c869c8", default-features = false }
+ragbaz-unit-core = { git = "https://github.com/tabenius/ragbaz-unit-core.git", rev = "04f0894258dc613010591ada8ef8119af5c113ef", default-features = false }
 wit-bindgen = { version = "=0.56.0", optional = true }
