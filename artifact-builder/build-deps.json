@@ -28,7 +28,7 @@
     },
     {
       "name": "esbuild",
-      "locked": "0.27.3",
+      "locked": "0.28.1",
       "scope": "build only"
     },
     {
