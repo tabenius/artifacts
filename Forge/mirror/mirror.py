@@ -3,7 +3,7 @@
 optionally, archive each mirror as a verified Git bundle in RustFS.
 
   mirror.py [--owner tabenius --owner RAGBAZ ...] [--only NAME ...]
-            [--recreate-empty] [--archive] [--jobs 4]
+            [--retry-empty] [--archive] [--jobs 4]
 
 Public sources become Forgejo pull mirrors (Forgejo fetches on its interval).
 Private sources are host-pushed: fetched with the host's GitHub credentials,
@@ -142,7 +142,7 @@ def archive(dest_owner, name, source_owner):
         return {"uri": uri, "sha256": digest, "size": len(data), "restored": restored}
 
 
-def sync(repo, recreate_empty=False, do_archive=False):
+def sync(repo, retry_empty=False, do_archive=False):
     owner, name = repo["owner"], repo["name"]
     dest_owner = OWNERS[owner]
     src = f"https://github.com/{owner}/{name}.git"
@@ -151,15 +151,22 @@ def sync(repo, recreate_empty=False, do_archive=False):
     marker = "Host-synchronized mirror of " + src
     mode = "host-push" if repo["private"] else "pull-mirror"
     info = get(path, token_file="org-token" if dest_owner != "mirrors" else "write-token")
-    if info and info.get("mirror") and info.get("empty") and info.get("mirror_updated", "").startswith("0001") and recreate_empty:
-        api("DELETE", path)  # an empty pull mirror whose first fetch failed
-        info = None
+    if info and info.get("mirror") and info.get("empty") and info.get("mirror_updated", "").startswith("0001"):
+        # The first fetch never completed (e.g. a migration timeout). Ask the
+        # forge to fetch again rather than deleting anything; verify later.
+        if retry_empty:
+            api("POST", path + "/mirror-sync")
+        raise ValueError("pull mirror has never completed a fetch" + ("; resync requested" if retry_empty else ""))
     if info is None:
         if repo["private"]:
             create = "user/repos" if dest_owner == "mirrors" else f"orgs/{dest_owner}/repos"
             info = api("POST", create, {"name": name, "private": True, "default_branch": repo["default_branch"],
                                         "description": marker},
                        token_file="provision-token" if dest_owner == "mirrors" else "org-token")
+            # Pushing into a mirror must not run its workflows. Actions stay off
+            # until forge_ci placement opts the repository into local CI.
+            api("PATCH", path, {"has_actions": False}, token_file="write-token" if dest_owner == "mirrors" else "org-token")
+            info["has_actions"] = False
         else:
             info = api("POST", "repos/migrate", {"clone_addr": src, "repo_name": name, "repo_owner": dest_owner,
                                                  "private": True, "mirror": True, "mirror_interval": "8h", "lfs": True},
@@ -218,7 +225,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--owner", action="append", help="GitHub owner (default: all configured)")
     parser.add_argument("--only", action="append", help="limit to these repository names")
-    parser.add_argument("--recreate-empty", action="store_true", help="replace empty pull mirrors whose first fetch failed")
+    parser.add_argument("--retry-empty", action="store_true", help="ask the forge to fetch again for pull mirrors whose first fetch never completed")
     parser.add_argument("--archive", action="store_true", help="store a verified bundle of each mirror in RustFS")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
@@ -231,7 +238,7 @@ def main():
         repos += [r for r in sources(owner) if not args.only or r["name"] in args.only]
     failed = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        jobs = {pool.submit(sync, r, args.recreate_empty, args.archive): r for r in repos}
+        jobs = {pool.submit(sync, r, args.retry_empty, args.archive): r for r in repos}
         for job in concurrent.futures.as_completed(jobs):
             repo = jobs[job]
             try:

@@ -89,8 +89,11 @@ state directory holding the tokens, credential helper and Git caches
 from Forgejo's own copy, stored content-addressed in
 `s3://forge-evidence/mirrors/OWNER/NAME/SHA256.bundle`, downloaded again,
 compared byte for byte, cloned and fsck-checked. Every repository leaves a
-`ragbaz.forge.mirror-observation/1` document. `--recreate-empty` replaces
-pull mirrors whose first fetch failed (still empty, never synced).
+`ragbaz.forge.mirror-observation/1` document. `--retry-empty` asks the forge
+to fetch again for pull mirrors whose first fetch never completed (nothing is
+deleted). Host-pushed mirrors are created with Actions off, so pushing into
+them never runs their workflows; only `forge_ci.py placement set` turns
+Actions on for a repository that opts into local CI.
 
 ## Contracts
 

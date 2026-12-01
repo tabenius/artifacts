@@ -143,12 +143,15 @@ def placement(args):
         return placement_doc(owner, name, target)
     target = args.target
     mirror = mirror_of(owner, name)
-    if local.call("GET", f"repos/{mirror['owner']}/{name}", ok_missing=True) is None:
+    info = local.call("GET", f"repos/{mirror['owner']}/{name}", ok_missing=True)
+    if info is None:
         sys.exit(f"forge_ci: no local mirror {mirror['owner']}/{name}; mirror it first")
     # Local first: a failed local write must not leave GitHub saying "local".
-    local.set_variable(mirror["owner"], name, target)
-    if target != "github":
+    # Actions must be on for the mirror's variables API to exist.
+    if target != "github" and not info.get("has_actions"):
         local.call("PATCH", f"repos/{mirror['owner']}/{name}", {"has_actions": True})
+    if target != "github" or info.get("has_actions"):
+        local.set_variable(mirror["owner"], name, target)
     github.set_variable(owner, name, target)
     return placement_doc(owner, name, target)
 
