@@ -33,9 +33,30 @@ independently trusted signer outside the archive to establish origin.
 
 ZIP alpha uses a META-INF payload manifest and exact SHA-256 descriptors
 inspired by APK and OCI. It is neither an Android APK nor an OCI layout.
-Next: OCI Image Layout (oci-layout, index.json, blobs/sha256), artifact
-manifest with explicit media types, and SBOM/provenance referrers. Use ORAS
-for independent conformance and distribution; do not execute the payload.
+An alpha OCI Image Layout producer now wraps exact existing ZIP bytes in an OCI
+image manifest (empty config, explicit artifact type), with optional original
+SBOM and detached statement bytes as separate subject/referrer manifests.
+The OCI manifest digest is not the ZIP digest, source identity, or RBQ recipe ID.
+Association does not authenticate the evidence or establish authorization.
+
+After a trusted build, run from artifact-builder:
+
+```sh
+node scripts/oci-export.mjs dist-releases/builder.zip /path/to/new-layout \
+  --sbom dist/META-INF/sbom.cdx.json \
+  --statement dist-releases/builder.intoto.json
+node scripts/test-oci-consumer.mjs /path/to/reviewed/ragbaz-common
+```
+
+The export is explicit and refuses existing output directories. It does not
+execute ZIPs, validate the semantic correctness of supplied evidence, push
+to a registry, or change the default ZIP release. The common consumer test
+requires the portable inspector in ragbaz-common PR #40; it checks local
+SHA-256 closure, referrer association and refusal of modified bytes.
+RebSync PR #62 and unit-core PR #4 implement the lower-level digest/recipe
+bridges independently of OCI's format graph. ORAS and registry conformance,
+browser export UI, release-set digest binding and WeftMark verification of
+the new OCI layout remain separate gates.
 Git bundle preserves refs and objects, not arbitrary working-tree files,
 and requires explicit snapshot/tree selection. An APK requires Android's
 binary manifest, DEX/native resources, platform signing and validation.
