@@ -1,5 +1,10 @@
 # P0 substrate convergence
 
+> Later [registry reconciliation](../../model-registry/reconciliation.md)
+> confirms exact vendor equivalence but records an inbox WIT syntax blocker:
+> its unescaped `record` method does not parse with wasm-tools 1.259.0.
+> Shared-fixture/native tests below must not be read as WIT ABI qualification.
+
 Source observations: unit-core 70eff1d / inbox contract merged 186e334;
 RebSync 14636c4; Frog c7d3a78. The unit host WIT and JS provider, inbox WIT
 and conformance fixture, and Frog observation fixture are exact vendored

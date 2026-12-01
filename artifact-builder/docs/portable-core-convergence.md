@@ -1,5 +1,10 @@
 # Portable core convergence — 2026-12-01
 
+> Historical revision-specific evaluation. See the later
+> [contract reconciliation](../../model-registry/reconciliation.md) for
+> common/unit-core ownership, additive upstream solutions and remaining gaps.
+> In particular, the inbox WIT parser blocker is not detected by Rust tests.
+
 ## Actual upstream sources
 
 RebSync `ba28776a5ee6ed92c8f4e097a846a1d74e2676cc` separates rebsync-core (portable semantics) from

@@ -48,6 +48,13 @@ Missing fields are explicit qualification blockers, not implied success.
 - [CAS chunk reference v1](entries/cas-chunk.v1.md)
 - [Blob recipe v1](entries/blob-recipe.v1.md)
 - [Signed receipts and checkpoints v1](entries/receipts.v1.md)
+- [ragbaz-common contract families](entries/common-contracts.md)
+- [ragbaz-unit-core types, capabilities and WIT](entries/unit-core-contracts.md)
+
+The [cross-repository reconciliation](reconciliation.md) records ownership,
+existing exact copies, current blockers and next decisions. Its
+[source inventory](sources/fleet-20261201.json) is machine-readable inspection
+metadata, not a new owner schema or an implemented drift-checking service.
 
 Entries describe existing owner formats; proposed registry infrastructure
 remains separate. These entries use a newer explicitly pinned revision than the

@@ -123,3 +123,7 @@ results belong in later evidence records.
 See the [draft acceptance scenarios](scenarios.md) for concrete cases tied to
 the first source-pinned model entries, including the distinction between schema
 validation, semantic validation and execution outcomes.
+
+The [owner crosswalk](owner-crosswalk.md) compares unit-core host/inbox variants,
+common gift-verifier reasons and explicit fact states without changing their
+wire contracts or conflating missing data with failed operations.

@@ -1,0 +1,129 @@
+{
+  "inventory_format": "model-registry-source-inventory/1",
+  "status": "observed-not-runtime-qualified",
+  "description": "Local registry metadata, not a new upstream contract schema or transfer of ownership. Hashes cover exact owner file bytes.",
+  "sources": [
+    {
+      "repository": "tabenius/ragbaz-common",
+      "commit": "3e61c8933703a9ab7af4989b901f0ef604c3ac0c",
+      "files": [
+        {
+          "path": "schemas/ragbaz.component.schema.json",
+          "sha256": "ef47a5a0614738329587fce87dcf01a3684bc02e08f6df3e9ea6609c154f0da9",
+          "kind": "json-schema"
+        },
+        {
+          "path": "schemas/collection-view.schema.json",
+          "sha256": "a916a6cd6dd6fec88b90fef810dfff615412ee7316c97f94efade39695d91743",
+          "kind": "json-schema"
+        },
+        {
+          "path": "schemas/gift-signature.v1.vectors.json",
+          "sha256": "4a10c01d123df4fec23d86194774caffa5fa9dd6b1cebf037e20295fd4539211",
+          "kind": "signature-vectors"
+        },
+        {
+          "path": "packages/fragment/schema.json",
+          "sha256": "93386f4407f560551d5313cdc331e2a469cd3adf0411e22d1524a5fb29821253",
+          "kind": "json-schema"
+        },
+        {
+          "path": "src/content/source-exchange.js",
+          "sha256": "10218fc997ea2015d9a4b7a0ac84c7973f442529be61f6074baca13ef4180415",
+          "kind": "executable-data-contract"
+        },
+        {
+          "path": "schema.sql",
+          "sha256": "f7667263848db81faf5df2e638f28dfc8bcb3a475865a95d6fdc36829e4a0517",
+          "kind": "database-baseline"
+        },
+        {
+          "path": "src/markdoc-language/schema.js",
+          "sha256": "3957bcf4801ea7ff21be6ecb4541e3ad018ca03b27c2250022d4604c1f23795b",
+          "kind": "editor-schema-generator"
+        },
+        {
+          "path": "src/cad-study/schema.js",
+          "sha256": "cf0e5f2467589381c879f8410a902736ccbaf154c601f89dd3c902aa8f6451e5",
+          "kind": "executable-data-contract"
+        }
+      ]
+    },
+    {
+      "repository": "tabenius/ragbaz-unit-core",
+      "commit": "04f0894258dc613010591ada8ef8119af5c113ef",
+      "files": [
+        {
+          "path": "wit/host.wit",
+          "sha256": "4ad27855759113d761019bcda8260470f78758b7c72c1c0ad4340b6ea37cb065",
+          "kind": "wit",
+          "existing_artifacts_copy": "artifact-builder/contracts/vendor/unit/host.wit",
+          "byte_equal": true,
+          "parser_check": "passed"
+        },
+        {
+          "path": "wit/inbox/inbox.wit",
+          "sha256": "25911148cc75c0e2219e813456e6b8910954bcf114c30c0e3db3e3b4c437b72c",
+          "kind": "wit",
+          "existing_artifacts_copy": "artifact-builder/contracts/vendor/unit/inbox.wit",
+          "byte_equal": true,
+          "parser_check": "failed-reserved-record-keyword"
+        },
+        {
+          "path": "contracts/inbox.v1.fixture.json",
+          "sha256": "f40140a14bce9e37bb6e36f6b51e51f767c0b6c25299c510238544ef5f1e0228",
+          "kind": "transaction-fixture",
+          "existing_artifacts_copy": "artifact-builder/contracts/vendor/unit/inbox.v1.fixture.json",
+          "byte_equal": true
+        },
+        {
+          "path": "src/event.rs",
+          "sha256": "f4bd015d7a0822a6dfaa6ba03787006f84c215cd4fd9e9d3ab785dbceb245ae5",
+          "kind": "serde-contract"
+        },
+        {
+          "path": "hosts/js/host.mjs",
+          "sha256": "bfdb13eb2478ed4c3fb38b6f2c47ec229cf1e6d625564198eab3678517abed16",
+          "kind": "sync-js-host-provider",
+          "existing_artifacts_copy": "artifact-builder/contracts/vendor/unit/host.mjs",
+          "byte_equal": true
+        },
+        {
+          "path": "src/machine_id.rs",
+          "sha256": "6913fb08a7af97be092d236663773f3d088ab343b69c8c5f567df2b20530e28d",
+          "kind": "identity-trait-and-native-provider"
+        },
+        {
+          "path": "src/protocol.rs",
+          "sha256": "f7fe01cd9a01dc9f919071ccfb76cf3101008096fa587d1c494c5431d224e19b",
+          "kind": "serde-protocol"
+        },
+        {
+          "path": "src/catalog.rs",
+          "sha256": "9b9d0b5aa9e0f7ac339b98d63a9f8f9512370f3589e131339a6b914fdbf9b6e4",
+          "kind": "serde-contract"
+        },
+        {
+          "path": "src/decimal.rs",
+          "sha256": "f94319391c1e86d880e3bfb3066b4cb7f601e6e5d1bd638aa2faff35e05a7071",
+          "kind": "opt-in-json-codec"
+        },
+        {
+          "path": "src/facts.rs",
+          "sha256": "19264c78f4ee84c39fac9199f3b0e2b8fb39f4a283e8dd4c285d7dcad01f9578",
+          "kind": "serde-contract"
+        },
+        {
+          "path": "src/blobs.rs",
+          "sha256": "c6322896c02c2d36994c81c98af55b8267683948724157b0f5771d58752b7d73",
+          "kind": "rust-capability-traits"
+        },
+        {
+          "path": "src/types.rs",
+          "sha256": "c0244c6f048465f7c66287a75554cddeddb4ad58b73c6cd0ad24a805a762cc1c",
+          "kind": "type-registry-draft"
+        }
+      ]
+    }
+  ]
+}
