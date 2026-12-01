@@ -12,6 +12,8 @@ runner:
   envs:
     CI: "true"
     AKKA: "1"
+    RUNNER_TOOL_CACHE: /opt/hostedtoolcache
+    AGENT_TOOLSDIRECTORY: /opt/hostedtoolcache
   # GitHub's hosted labels map onto akka, so .github/workflows run unchanged.
   labels:
     - akka:host

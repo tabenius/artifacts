@@ -8,6 +8,12 @@ COPY runner/entrypoint.sh /usr/local/bin/forge-runner-entrypoint
 COPY runner/config.yml /etc/forgejo-runner/config.yml
 COPY ci/ci_outputs.py /usr/local/bin/ragbaz-ci-outputs
 RUN chmod 0755 /usr/local/bin/forge-runner-entrypoint /usr/local/bin/ragbaz-ci-outputs
+# A tool cache in the layout of GitHub-hosted runners: actions/setup-node and
+# actions/setup-python find these versions locally and never download (or
+# call GitHub with the job's Forgejo token).
+COPY runner/toolcache.sh /usr/local/bin/build-toolcache
+RUN UV_CACHE_DIR=/tmp/uv uv python install 3.11 3.13 3.14 && rm -rf /tmp/uv \
+ && sh /usr/local/bin/build-toolcache /opt/hostedtoolcache
 ENV HOME=/var/lib/forgejo-runner
 WORKDIR /var/lib/forgejo-runner
 ENTRYPOINT ["/usr/local/bin/forge-runner-entrypoint"]
