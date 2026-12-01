@@ -11,11 +11,13 @@ export function safePath(path){
  check(typeof path==='string'&&path.length<=512&&path.split('/').every(p=>/^[A-Za-z0-9_.-]+$/.test(p)&&p!=='.'&&p!=='..'&&!p.endsWith('.')&&!/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(p)),'unsafe or unsupported portable path');
  return path;
 }
-export function chunkKey(c){check(hex(c.domain,32)&&hex(c.sha256,64)&&Number.isSafeInteger(c.size)&&c.size>0&&c.size<=67108864,'invalid chunk');return 'cas/v1/domains/'+c.domain+'/chunks/sha256/'+c.sha256.slice(0,2)+'/'+c.sha256;}
+const fields=(value,names)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===names.length&&names.every(k=>Object.hasOwn(value,k));
+export function chunkKey(c){check(fields(c,['domain','sha256','size'])&&hex(c.domain,32)&&hex(c.sha256,64)&&Number.isSafeInteger(c.size)&&c.size>0&&c.size<=67108864,'invalid chunk');return 'cas/v1/domains/'+c.domain+'/chunks/sha256/'+c.sha256.slice(0,2)+'/'+c.sha256;}
 export async function recipeId(r){
- check(r.schema==='rbq.blob-recipe.v1'&&hex(r.domain,32)&&hex(r.sha256,64)&&Number.isSafeInteger(r.size)&&r.size>=0&&r.size<=17592186044416&&Number.isInteger(r.chunk_bytes)&&r.chunk_bytes>=1&&r.chunk_bytes<=67108864&&Array.isArray(r.chunks)&&r.chunks.length<=262144,'invalid recipe');
+ check(fields(r,['schema','domain','sha256','size','chunk_bytes','chunks'])&&r.schema==='rbq.blob-recipe.v1'&&hex(r.domain,32)&&hex(r.sha256,64)&&Number.isSafeInteger(r.size)&&r.size>=0&&r.size<=17592186044416&&Number.isInteger(r.chunk_bytes)&&r.chunk_bytes>=1&&r.chunk_bytes<=67108864&&Array.isArray(r.chunks)&&r.chunks.length<=262144,'invalid recipe');
  let size=0;for(const [i,c] of r.chunks.entries()){chunkKey(c);check(c.domain===r.domain&&c.size<=r.chunk_bytes&&(i===r.chunks.length-1||c.size===r.chunk_bytes),'invalid chunk sequence');size+=c.size;}
  check(size===r.size&&r.chunks.length===Math.ceil(size/r.chunk_bytes),'recipe length mismatch');
+ if(r.size===0)check(r.sha256==='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855','incorrect empty blob digest');
  return sha256(concat([utf8('rbq.blob-recipe.v1\0fixed-v1\0'),utf8(r.domain),utf8(r.sha256),u64(r.size),u64(r.chunk_bytes),u64(r.chunks.length),...r.chunks.flatMap(c=>[utf8(c.sha256),u64(c.size)])]));
 }
 export class VFS {

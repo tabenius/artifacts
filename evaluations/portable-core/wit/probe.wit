@@ -1,0 +1,23 @@
+package ragbaz:artifact-probe@0.1.0;
+
+interface preservation {
+    use ragbaz:substrate/values@0.1.0.{fixed-recipe};
+
+    /// Structural identity only. Does not imply chunk availability or authorization.
+    recipe-identity: func(recipe: fixed-recipe) -> result<string, string>;
+
+    record observation {
+        recipe: fixed-recipe,
+        recipe-id: string,
+    }
+
+    /// In-memory educational adapter. No durable write or raw host access.
+    observe-blob: func(domain: string, chunk-bytes: u64, data: list<u8>) -> result<observation, string>;
+
+    /// Catalogue selectors are mutable aliases, never immutable content IDs.
+    catalogue-alias: func(selector: string) -> bool;
+}
+
+world probe {
+    export preservation;
+}
