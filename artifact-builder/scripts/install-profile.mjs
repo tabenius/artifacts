@@ -11,7 +11,7 @@ const lock=JSON.parse(await readFile(resolve(here,'../package-lock.json'),'utf8'
 const deps=Object.entries(lock.packages).filter(([name,p])=>name&&p.version).map(([name,p])=>({name:name.replace(/^node_modules\//,''),version:p.version,integrity:p.integrity??null,scope:'build-toolchain'}));
 const repo=resolve(root,'..');
 // Explicit build-input selection works even when extracted from a source ZIP.
-const paths=['artifact-builder/package.json','artifact-builder/package-lock.json','artifact-builder/README.md','artifact-builder/.gitignore','.github/workflows/artifact-builder.yml'];
+const paths=['artifact-builder/package.json','artifact-builder/package-lock.json','artifact-builder/build-deps.json','artifact-builder/README.md','artifact-builder/.gitignore','.github/workflows/artifact-builder.yml'];
 for(const sub of ['src','scripts','web','contracts','tests','docs']){
  for(const p of await walk(join(repo,'artifact-builder',sub)))if(p!=='installed.generated.js')paths.push('artifact-builder/'+sub+'/'+p);
 }

@@ -45,6 +45,15 @@ jobs:
           npm ci --ignore-scripts
           npm run build
           npm test
+      - name: Rebuild builder from extracted source capsule with cached dependencies
+        run: |
+          set -eu
+          node artifact-builder/scripts/extract-builder-source.mjs "$RUNNER_TEMP/rebuild-source"
+          cd "$RUNNER_TEMP/rebuild-source"
+          npm ci --prefix preservation-atlas/source-capsule --offline --omit=optional --ignore-scripts
+          npm ci --prefix artifact-builder --offline --ignore-scripts
+          ARTIFACT_OUTPUT="$RUNNER_TEMP/rebuilt-releases" BUILDER_OUTPUT="$RUNNER_TEMP/rebuilt-web" npm run build --prefix artifact-builder
+          cmp "$ARTIFACT_OUTPUT/builder.zip" "$RUNNER_TEMP/rebuilt-releases/builder.zip"
       - name: Checkout pinned WeftMark for independent evidence capture
         uses: actions/checkout@v5
         with:

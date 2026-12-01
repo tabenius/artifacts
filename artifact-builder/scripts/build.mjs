@@ -20,6 +20,7 @@ const builderSourceZip=await writeZip(builderSource);
 await writeFile(join(deliverables,'builder-source-capsule.zip'),builderSourceZip);
 await writeFile(join(deliverables,'builder-source-capsule.intoto.json'),json({_type:'https://in-toto.io/Statement/v1',subject:[{name:'builder-source-capsule.zip',digest:{sha256:await sha256(builderSourceZip)}}],predicateType:'https://ragbaz.cc/contracts/builder-source-observation/v1',predicate:{trust:'unsigned-self-observation',builder_source_sha256:trusted.builderSourceDigest}}));
 await writeFile(join(deliverables,'atlas-source-capsule.zip'),capsuleZip);
+await writeFile(join(deliverables,'atlas-source-capsule.intoto.json'),json({_type:'https://in-toto.io/Statement/v1',subject:[{name:'atlas-source-capsule.zip',digest:{sha256:await sha256(capsuleZip)}}],predicateType:'https://ragbaz.cc/contracts/source-observation/v1',predicate:{trust:'unsigned-self-observation',files:await inventory(source)}}));
 const html=(await readFile(join(root,'web/index.html'),'utf8')).replace('__CAPSULE__',Buffer.from(capsuleZip).toString('base64'));
 const bundle=await build({entryPoints:[join(root,'src/app.js')],bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,metafile:true,minify:true,legalComments:'eof',nodePaths:[join(root,'node_modules')],absWorkingDir:root,outfile:'builder.js'});
 const files=new Map([['index.html',utf8(html)],['builder.js',bundle.outputFiles[0].contents],['builder.css',new Uint8Array(await readFile(join(root,'web/builder.css')))],['icon-192.png',new Uint8Array(await readFile(join(repo,'preservation-atlas/icon-192.png')))],['icon-512.png',new Uint8Array(await readFile(join(repo,'preservation-atlas/icon-512.png')))],['manifest.webmanifest',json({name:'RAGBAZ Artifact Builder',short_name:'Builder',id:'./',scope:'./',start_url:'./',display:'standalone',theme_color:'#101c23',background_color:'#101c23',icons:[192,512].map(size=>({src:'./icon-'+size+'.png',sizes:size+'x'+size,type:'image/png'}))})]]);
@@ -42,7 +43,7 @@ const statement={_type:'https://in-toto.io/Statement/v1',subject:[{name:'META-IN
 const provBytes=json(statement);files.set('META-INF/package.json',manifestBytes);files.set('META-INF/sbom.cdx.json',sbomBytes);files.set('META-INF/provenance.intoto.json',provBytes);
 for(const [name,bytes] of files){await mkdir(dirname(join(out,name)),{recursive:true});await writeFile(join(out,name),bytes);}
 const zip=await writeZip(files);await writeFile(join(deliverables,'builder.zip'),zip);
-await writeFile(join(deliverables,'builder.intoto.json'),json(await archiveStatement(zip,{manifestDigest,sbomDigest:await sha256(sbomBytes),provenanceDigest:await sha256(provBytes)},await sha256(capsuleZip),'builder.zip')));
+await writeFile(join(deliverables,'builder.intoto.json'),json(await archiveStatement(zip,{manifestDigest,sbomDigest:await sha256(sbomBytes),provenanceDigest:await sha256(provBytes)},await sha256(builderSourceZip),'builder.zip')));
 await copyFile(join(root,'package-lock.json'),join(deliverables,'builder.package-lock.json'));
 await writeFile(join(deliverables,'builder.esbuild-metafile.json'),json(bundle.metafile));
 console.log('Builder source identity '+trusted.builderSourceDigest+'; archive SHA-256 '+await sha256(zip));

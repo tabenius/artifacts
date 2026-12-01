@@ -1,0 +1,42 @@
+{
+  "schema": "ragbaz.build-dependencies/1",
+  "profile": "artifact-builder/1",
+  "runtime": {
+    "node": {
+      "declared_minimum": "22.0.0",
+      "qualification": "Node 22 family; exact minor in build provenance; older releases untested"
+    },
+    "browser": {
+      "qualification": "ES2022, Web Crypto, Streams, Service Worker, Cache Storage; browser matrix pending"
+    }
+  },
+  "packages": [
+    {
+      "name": "@zip.js/zip.js",
+      "locked": "2.25.1",
+      "scope": "bundled runtime"
+    },
+    {
+      "name": "@markdoc/markdoc",
+      "locked": "0.5.10",
+      "scope": "bundled runtime"
+    },
+    {
+      "name": "yaml",
+      "locked": "2.9.1",
+      "scope": "bundled runtime"
+    },
+    {
+      "name": "esbuild",
+      "locked": "0.27.3",
+      "scope": "build only"
+    }
+  ],
+  "minimum_versions": "Lower package versions are not qualified; exact lock pins are the supported alpha versions.",
+  "lock": "package-lock.json",
+  "evidence_tool": {
+    "repository": "tabenius/weftmark",
+    "commit": "ec65e611e645dfedbcc0bcc16a29b9ea24d78c74",
+    "scope": "CI verification only"
+  }
+}
