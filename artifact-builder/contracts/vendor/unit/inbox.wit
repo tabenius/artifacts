@@ -1,0 +1,33 @@
+/// Separate versioned interface; no changes to ragbaz:host@0.1.0.
+package ragbaz:inbox@0.1.0;
+
+interface transactions {
+    variant inbox-error {
+        invalid,
+        conflict,
+        unknown-event,
+        unavailable,
+        denied,
+        exhausted,
+        failed,
+        uncertain,
+    }
+    record change {
+        sequence: s64,
+        event-uuid: string,
+        state-json: list<u8>,
+    }
+    /// Host selects a scoped inbox; no file path, database or credentials.
+    resource inbox {
+        /// Event JSON is the existing Event wire shape. Atomic receipt + Waiting.
+        receive: func(event-json: list<u8>) -> result<bool, inbox-error>;
+        record: func(event-uuid: string, state-json: list<u8>) -> result<bool, inbox-error>;
+        replay: func(after-uuid: string, limit: u32) -> result<list<list<u8>>, inbox-error>;
+        pending: func(limit: u32) -> result<list<change>, inbox-error>;
+        acknowledge: func(sequence: s64) -> result<_, inbox-error>;
+    }
+    selected-inbox: func() -> result<inbox, inbox-error>;
+}
+world client {
+    import transactions;
+}

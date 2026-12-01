@@ -1,0 +1,38 @@
+{
+  "schema": "ragbaz.inbox-fixture.v1",
+  "event": {
+    "event_uuid": "00000000-0000-4000-8000-000000000001",
+    "guids": [
+      "opaque"
+    ],
+    "type": "artifact.build",
+    "priority": 0,
+    "ttl_ms": null,
+    "payload": {
+      "profile": "atlas-markdoc/1",
+      "inputs": [
+        "fixture"
+      ]
+    },
+    "created_at": 0,
+    "max_age_days": null
+  },
+  "conflict_payload": {
+    "profile": "different"
+  },
+  "states": [
+    {
+      "status": "posted"
+    },
+    {
+      "status": "accepted_by",
+      "plugin_id": "builder"
+    },
+    {
+      "status": "accepted_by",
+      "plugin_id": "verifier"
+    }
+  ],
+  "expected_pending_before_ack": 4,
+  "expected_pending_after_ack": 3
+}

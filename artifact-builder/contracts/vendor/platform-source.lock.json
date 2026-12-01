@@ -1,0 +1,29 @@
+{
+  "schema": "ragbaz.contract-sources/1",
+  "sources": [
+    {
+      "repository": "tabenius/ragbaz-unit-core",
+      "commit": "eb80ccd18fd68d9b825a98af00c4919d4d60ee82",
+      "path": "contracts/inbox.v1.fixture.json",
+      "destination": "unit/inbox.v1.fixture.json"
+    },
+    {
+      "repository": "tabenius/ragbaz-unit-core",
+      "commit": "eb80ccd18fd68d9b825a98af00c4919d4d60ee82",
+      "path": "wit/inbox/inbox.wit",
+      "destination": "unit/inbox.wit"
+    },
+    {
+      "repository": "tabenius/ragbaz-unit-core",
+      "commit": "70eff1d9c1e4aa3ca77f8f5eb3552cd01b8534f7",
+      "path": "wit/host.wit",
+      "destination": "unit/host.wit"
+    },
+    {
+      "repository": "tabenius/frog",
+      "commit": "c7d3a7813b82cb677424ccd3c684834e43e698c7",
+      "path": "contracts/task-observations.v1.json",
+      "destination": "frog/task-observations.v1.json"
+    }
+  ]
+}
