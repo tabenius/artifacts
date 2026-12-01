@@ -85,7 +85,7 @@ export function projectFleetDocument(d){
   for(const s of d.subject){if(!plain(s)||!key(s.name)||names.has(s.name)||typeof s.digest?.sha256!=='string'||!HEX.test(s.digest.sha256))reject();names.add(s.name);}
   if(!Array.isArray(r.byproducts)||r.byproducts.length>64)reject();
   const outcomes=r.byproducts.filter(x=>x?.name==='outcome');
-  if(outcomes.length!==1||typeof outcomes[0].content!=='string'||!/^success$|^failure(?: \\(act exit -?\\d+\\))?$/.test(outcomes[0].content))reject();
+  if(outcomes.length!==1||typeof outcomes[0].content!=='string'||!/^(?:success|failure(?: \(act exit -?\d+\))?)$/.test(outcomes[0].content))reject();
   if(!Array.isArray(b.resolvedDependencies)||b.resolvedDependencies.length>256)reject();
   const dep=b.resolvedDependencies.filter(x=>x?.uri==='oci://ragbaz-akka:'+target);
   if(dep.length>1||dep.some(x=>typeof x.digest?.sha256!=='string'||!HEX.test(x.digest.sha256)))reject();
