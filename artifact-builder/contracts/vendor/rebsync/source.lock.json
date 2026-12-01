@@ -1,4 +1,7 @@
 {
   "repository": "tabenius/rebsync",
-  "commit": "34fcd146ec74770fd51e94aed85dc21fa756a3fd"
+  "commit": "ba28776a5ee6ed92c8f4e097a846a1d74e2676cc",
+  "previous_commit": "34fcd146ec74770fd51e94aed85dc21fa756a3fd",
+  "unchanged_existing_contracts": true,
+  "scope": "Exact JSON schemas, vectors and WIT copies. Substrate WIT host interfaces remain review-stage."
 }

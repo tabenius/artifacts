@@ -1,0 +1,20 @@
+[package]
+name = "artifact-portable-core-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+
+[workspace]
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+component = ["dep:wit-bindgen"]
+
+[dependencies]
+rebsync-core = { git = "https://github.com/tabenius/rebsync.git", rev = "ba28776a5ee6ed92c8f4e097a846a1d74e2676cc", default-features = false }
+ragbaz-unit-core = { git = "https://github.com/tabenius/ragbaz-unit-core.git", rev = "a3de13c7147959ebf16182ad1f7911bc9eea84ea", default-features = false }
+wit-bindgen = { version = "=0.56.0", optional = true }

@@ -1,0 +1,45 @@
+name: Portable preservation core convergence
+on:
+  pull_request:
+    paths:
+      - 'evaluations/portable-core/**'
+      - 'artifact-builder/src/vfs.js'
+      - 'artifact-builder/contracts/**'
+      - '.github/workflows/portable-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable-core:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip2,wasm32-unknown-unknown
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Verify the WIT dependency is the exact vendored contract
+        run: cmp artifact-builder/contracts/vendor/rebsync/proposed/wit/substrate.wit evaluations/portable-core/wit/deps/substrate/substrate.wit
+      - name: Resolve evaluation dependencies and run native and portable gates
+        run: |
+          cd evaluations/portable-core
+          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+          cargo test --locked
+          cargo check --locked --target wasm32-unknown-unknown
+          cargo check --locked --target wasm32-wasip2
+          cargo build --locked --features component --target wasm32-wasip2
+      - name: Transpile and compare actual component with JS VFS
+        run: |
+          prefix="$RUNNER_TEMP/rbq-jco"
+          npm install --prefix "$prefix" --no-audit --no-fund @bytecodealliance/jco@1.43.0 @bytecodealliance/preview2-shim@0.32.0
+          printf '{"type":"module"}\n' > "$prefix/package.json"
+          "$prefix/node_modules/.bin/jco" transpile evaluations/portable-core/target/wasm32-wasip2/debug/artifact_portable_core_probe.wasm --name probe -o "$prefix/generated"
+          node evaluations/portable-core/compare.mjs "$prefix/generated/probe.js"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: portable-core-probe
+          path: |
+            evaluations/portable-core/Cargo.lock
+            evaluations/portable-core/target/wasm32-wasip2/debug/artifact_portable_core_probe.wasm
