@@ -1,5 +1,12 @@
 name: Portable preservation core convergence
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'evaluations/portable-core/**'
+      - 'artifact-builder/src/vfs.js'
+      - 'artifact-builder/contracts/**'
+      - '.github/workflows/portable-core.yml'
   pull_request:
     paths:
       - 'evaluations/portable-core/**'
@@ -25,7 +32,6 @@ jobs:
       - name: Resolve evaluation dependencies and run native and portable gates
         run: |
           cd evaluations/portable-core
-          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
           cargo test --locked
           cargo check --locked --target wasm32-unknown-unknown
           cargo check --locked --target wasm32-wasip2
