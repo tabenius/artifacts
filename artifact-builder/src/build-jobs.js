@@ -67,14 +67,15 @@ export class BuildJobs{
   const evidence=['META-INF/package.json','META-INF/sbom.cdx.json','META-INF/provenance.intoto.json'];
   for(const [i,key] of ['manifest_sha256','sbom_sha256','provenance_sha256'].entries())check(await sha256(files.get(evidence[i]))===statement.predicate[key],'stored evidence digest mismatch');
   const manifest=JSON.parse(text(files.get(evidence[0]))),provenance=JSON.parse(text(files.get(evidence[2])));
-  check(manifest.schema==='ragbaz.artifact-package/1'&&Array.isArray(manifest.payload)&&JSON.stringify(files.size)===JSON.stringify(manifest.payload.length+3),'invalid output inventory');
+  check(manifest.schema==='ragbaz.artifact-package/1'&&Array.isArray(manifest.payload)&&files.size===manifest.payload.length+3,'invalid output inventory');
   const names=new Set(evidence);for(const p of manifest.payload){const b=files.get(p.name);check(!names.has(p.name)&&b&&b.length===p.size&&p.digest==='sha256:'+await sha256(b),'stored payload mismatch');names.add(p.name);}
+  check(provenance.subject?.[0]?.digest?.sha256===statement.predicate.manifest_sha256&&provenance.predicate.sbom.sha256===statement.predicate.sbom_sha256,'provenance links mismatch');
   check(provenance.predicate.build.builder_source_sha256===j.event.payload.builder&&provenance.predicate.build.source_archive_sha256===j.event.payload.sourceDigest&&statement.predicate.source_archive_sha256===j.event.payload.sourceDigest,'job identity mismatch');
   return {zip,statement,files};
  }
  async eraseAll(){
   // Retained source roots are unchanged. Existing running workers cannot
   // publish after deletion because their final transaction checks job identity.
-  await transact(this.#db,['jobs',...inboxStores],'readwrite',async tx=>{for(const name of ['jobs',...inboxStores])tx.objectStore(name).clear();});
+  await transact(this.#db,['jobs',...inboxStores],'readwrite',async tx=>{for(const name of ['jobs','events','changes'])tx.objectStore(name).clear();});
  }
 }

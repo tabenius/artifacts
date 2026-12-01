@@ -30,7 +30,11 @@ try{
  await page.getByRole('button',{name:'Save staged source locally'}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('transaction committed'));
  await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/builder/sw.js'));await context.setOffline(true);
  await page.reload();await page.getByRole('button',{name:'Restore saved source'}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('recovered'));
- await page.getByRole('button',{name:'Generate PWA ZIP + evidence'}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Derived archive ready'));
+ await page.getByRole('button',{name:'Build and retain job locally'}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Derived archive ready'));
+ const digest=await page.locator('#output').innerText();await page.reload();
+ await page.getByRole('button',{name:'List retained jobs'}).click();await page.waitForFunction(()=>document.querySelector('#saved-jobs').options.length===2);
+ await page.locator('#saved-jobs').selectOption({index:1});await page.getByRole('button',{name:'Resume or retrieve job'}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Derived archive ready'));
+ assert.equal(await page.locator('#output').innerText(),digest);
  assert.equal(await page.locator('#downloads a').count(),4);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
  console.log('Browser persistence, inbox transactions, rollback, corruption refusal and offline build passed');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));await rm(tmp,{recursive:true,force:true});}

@@ -41,7 +41,7 @@ export class PersistentSource {
    await immutable(roots,id,root,(a,b)=>JSON.stringify(a)===JSON.stringify(b));
    tx.objectStore('selection').put(id,ROOT);
   });
-  return expected;
+  return {sourceDigest:expected,rootId:id};
  }
  async #compare(snapshot,archive){
   const reparsed=await readZip(archive,DEFAULT_POLICY,{domain:snapshot.domain,chunkBytes:snapshot.chunkBytes});
