@@ -21,7 +21,7 @@ interface transactions {
     resource inbox {
         /// Event JSON is the existing Event wire shape. Atomic receipt + Waiting.
         receive: func(event-json: list<u8>) -> result<bool, inbox-error>;
-        record: func(event-uuid: string, state-json: list<u8>) -> result<bool, inbox-error>;
+        %record: func(event-uuid: string, state-json: list<u8>) -> result<bool, inbox-error>;
         replay: func(after-uuid: string, limit: u32) -> result<list<list<u8>>, inbox-error>;
         pending: func(limit: u32) -> result<list<change>, inbox-error>;
         acknowledge: func(sequence: s64) -> result<_, inbox-error>;

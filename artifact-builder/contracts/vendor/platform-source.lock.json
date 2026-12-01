@@ -9,7 +9,7 @@
     },
     {
       "repository": "tabenius/ragbaz-unit-core",
-      "commit": "186e33436043fcf1223903f7abda97bf1146af0b",
+      "commit": "9ac0f1e4892db38cd55185390b660938a834dd96",
       "path": "wit/inbox/inbox.wit",
       "destination": "unit/inbox.wit"
     },
