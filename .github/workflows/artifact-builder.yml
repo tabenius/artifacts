@@ -38,16 +38,11 @@ jobs:
           npm ci --prefix preservation-atlas/source-capsule --offline --omit=optional --ignore-scripts --cache "$RUNNER_TEMP/capsule-cache"
           node preservation-atlas/source-capsule/scripts/build-preservation.mjs --output "$RUNNER_TEMP/offline-atlas"
           diff -r "$RUNNER_TEMP/native-atlas" "$RUNNER_TEMP/offline-atlas"
-      - name: Resolve first alpha lock and build
+      - name: Build from reviewed dependency lock
         run: |
           set -eu
           cd artifact-builder
-          if [ ! -f package-lock.json ]; then npm install --package-lock-only --ignore-scripts; fi
           npm ci --ignore-scripts
-          # Public lock only, no environment or credential data. Capture the initial lock for review.
-          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
-            node -e "console.log('BUILDER_LOCK_JSON='+JSON.stringify(require('./package-lock.json')))"
-          fi
           npm run build
           npm test
       - name: Checkout pinned WeftMark for independent evidence capture
@@ -61,7 +56,7 @@ jobs:
       - name: Install pinned WeftMark and capture command-bound evidence
         run: |
           set -eu
-          printf '\n/.weftmark-ci/\n/artifact-builder/package-lock.json\n/preservation-atlas/source-capsule/node_modules/\n' >> .git/info/exclude
+          printf '\n/.weftmark-ci/\n/preservation-atlas/source-capsule/node_modules/\n' >> .git/info/exclude
           uv sync --project .weftmark-ci --locked --no-dev
           wm="$PWD/.weftmark-ci/.venv/bin/weftmark"
           test "$(git -C .weftmark-ci rev-parse HEAD)" = "ec65e611e645dfedbcc0bcc16a29b9ea24d78c74"
