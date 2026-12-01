@@ -100,3 +100,5 @@ claim. Output integrity is not independently authenticated provenance.
 This is a local multi-root retention profile, not durable disaster recovery.
 There is no encrypted replica, per-root GC or automatic migration of legacy
 root IDs. Browser quota and origin eviction remain material.
+
+New roots verify their derived identity at restore. The legacy root ID is an explicit exception. Completed outputs may be retrieved under a newer builder after verifying recorded identities; resuming computation requires the originally pinned builder. A v1 database upgrade is additive and qualified with a real browser fixture. Cross-tab lock contention does not modify job state.

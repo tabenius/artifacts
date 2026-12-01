@@ -30,8 +30,8 @@ export class BuildJobs{
    check(lock,'job already executing in another tab');
    const j=await transact(this.#db,['jobs',...inboxStores],'readwrite',async tx=>{
     const s=tx.objectStore('jobs'),job=await request(s.get(id));check(job,'unknown job');
-    check(job.event.payload.builder===trusted.builderSourceDigest,'installed builder changed; original builder required');
     if(job.phase==='completed')return job;
+    check(job.event.payload.builder===trusted.builderSourceDigest,'installed builder changed; original builder required');
     check(['waiting','running','failed'].includes(job.phase)&&job.attempts<16,'job state or retry limit');
     await recordInTransaction(tx,id,{status:'accepted_by',plugin_id:plugin});
     await recordInTransaction(tx,id,{status:'processing_by',plugin_id:plugin});

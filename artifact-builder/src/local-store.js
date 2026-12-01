@@ -25,7 +25,8 @@ export class PersistentSource {
  get capabilities(){return {atomicRootCommit:true,sessionPersistence:true,durablePublication:false,encryptedAtRest:false,externalBackup:false};}
  close(){this.#db.close();}
  async save(vfs,archive,expected){
-  check(archive instanceof Uint8Array&&archive.length<=DEFAULT_POLICY.archive&&await sha256(archive)===expected,'source archive digest mismatch');
+  check(archive instanceof Uint8Array&&archive.length<=DEFAULT_POLICY.archive,'invalid source archive');archive=archive.slice();
+  check(await sha256(archive)===expected,'source archive digest mismatch');
   const snapshot=vfs.snapshot();
   // Check original bytes and the exact inventory before writing. This also
   // ensures callers cannot persist a VFS unrelated to the source archive.
@@ -63,6 +64,7 @@ export class PersistentSource {
   });
   if(!data)return null;
   check(await sha256(data.archive)===data.root.sourceSha256,'persisted archive digest mismatch');
+  if(data.id!==ROOT)check(data.id===await sha256(new TextEncoder().encode(JSON.stringify([data.root.domain,data.root.chunkBytes,data.root.sourceSha256]))),'root identity mismatch');
   const vfs=await VFS.restore(data.snapshot,{budget:DEFAULT_POLICY.expanded});
   await this.#compare(data.snapshot,data.archive);
   return {vfs,archive:data.archive,sourceDigest:data.root.sourceSha256,rootId:data.id};
