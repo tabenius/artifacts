@@ -44,6 +44,10 @@ jobs:
           cd artifact-builder
           if [ ! -f package-lock.json ]; then npm install --package-lock-only --ignore-scripts; fi
           npm ci --ignore-scripts
+          # Public lock only, no environment or credential data. Capture the initial lock for review.
+          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+            node -e "console.log('BUILDER_LOCK_JSON='+JSON.stringify(require('./package-lock.json')))"
+          fi
           npm run build
           npm test
       - name: Checkout pinned WeftMark for independent evidence capture
@@ -64,6 +68,7 @@ jobs:
           evidence="$ARTIFACT_OUTPUT/weftmark"
           mkdir -p "$evidence"
           ledger="$evidence/ledger.jsonl"
+          git switch -c "weftmark-qualification-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           "$wm" --ledger "$ledger" changeset create artifact-builder-alpha --goal "Verify exact builder and deliverable archives" --scope "file:artifact-builder/**" --scope "file:preservation-atlas/source-capsule/**"
           "$wm" --ledger "$ledger" claim acquire artifact-builder-alpha --agent ci --session qualification
           "$wm" --ledger "$ledger" --json evidence run artifact-builder-alpha --id verify-packages --kind test --command node artifact-builder/scripts/verify.mjs > "$evidence/verification.json"
