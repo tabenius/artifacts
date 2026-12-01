@@ -1,7 +1,7 @@
 import {ZipReader,ZipWriter,Uint8ArrayReader,Uint8ArrayWriter} from '@zip.js/zip.js';
 import {VFS,check,safePath,concat} from './vfs.js';
 export const DEFAULT_POLICY=Object.freeze({archive:32*1024*1024,expanded:64*1024*1024,entry:16*1024*1024,entries:512});
-export async function readZip(bytes,policy=DEFAULT_POLICY){
+export async function readZip(bytes,policy=DEFAULT_POLICY,options={}){
  check(bytes instanceof Uint8Array&&bytes.length<=policy.archive,'ZIP input exceeds budget');
  const reader=new ZipReader(new Uint8ArrayReader(bytes),{useWebWorkers:false,strictness:'strict'});
  try{
@@ -16,7 +16,7 @@ export async function readZip(bytes,policy=DEFAULT_POLICY){
    total+=e.uncompressedSize;check(total<=policy.expanded,'ZIP expansion exceeds budget');
    if(e.directory)check(e.uncompressedSize===0,'directory with data');
   }
-  const vfs=new VFS({budget:policy.expanded});
+  const vfs=new VFS({...options,budget:policy.expanded});
   for(const e of entries){if(e.directory)continue;const parts=[];let size=0;
    const writer=new WritableStream({write(chunk){size+=chunk.length;check(size<=e.uncompressedSize&&size<=policy.entry,'ZIP actual expansion exceeds budget');parts.push(chunk.slice());}});
    await e.getData(writer,{checkCrc32:true,useWebWorkers:false,strictness:'strict'});check(size===e.uncompressedSize,'ZIP size mismatch');await vfs.put(e.filename,concat(parts));

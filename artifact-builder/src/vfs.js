@@ -26,6 +26,25 @@ export class VFS {
   check(hex(domain,32)&&Number.isSafeInteger(budget)&&budget>0&&Number.isInteger(chunkBytes)&&chunkBytes>0&&chunkBytes<=67108864,'invalid VFS policy');this.#domain=domain;this.#limit=budget;this.#chunkBytes=chunkBytes;
  }
  get domain(){return this.#domain;}
+ get capabilities(){return {atomicCreateIfAbsent:true,boundedRangeRead:true,durablePublication:false,resumable:false,maximumObjectBytes:BigInt(this.#limit)};}
+ snapshot(){
+  check(!this.#writing,'VFS write in progress');
+  return {domain:this.#domain,chunkBytes:this.#chunkBytes,files:this.list(),chunks:[...this.#chunks].map(([key,bytes])=>({key,bytes:bytes.slice()}))};
+ }
+ static async restore(snapshot,{budget=64*1024*1024}={}){
+  check(snapshot&&Array.isArray(snapshot.files)&&snapshot.files.length<=512&&Array.isArray(snapshot.chunks)&&snapshot.chunks.length<=262144,'invalid snapshot');
+  const vfs=new VFS({domain:snapshot.domain,chunkBytes:snapshot.chunkBytes,budget});
+  const chunks=new Map();let total=0;
+  for(const item of snapshot.chunks){check(item&&typeof item.key==='string'&&item.bytes instanceof Uint8Array&&!chunks.has(item.key),'invalid snapshot chunk');total+=item.bytes.length;check(total<=budget,'snapshot exceeds budget');chunks.set(item.key,item.bytes);}
+  for(const file of snapshot.files){
+   const r=file.recipe;check(r.domain===vfs.domain&&r.chunk_bytes===snapshot.chunkBytes&&r.size<=budget-vfs.logicalBytes&&await recipeId(r)===file.recipe_id,'invalid snapshot recipe');
+   const parts=[];for(const c of r.chunks){const b=chunks.get(chunkKey(c));check(b&&b.length===c.size&&await sha256(b)===c.sha256,'snapshot chunk integrity failure');parts.push(b);}
+   const bytes=concat(parts);check(await sha256(bytes)===r.sha256,'snapshot blob integrity failure');
+   const restored=await vfs.put(file.path,bytes);check(restored.recipe_id===file.recipe_id,'snapshot reconstruction mismatch');
+  }
+  check(vfs.storedBytes===total&&vfs.snapshot().chunks.length===chunks.size,'unexpected unreferenced snapshot bytes');
+  return vfs;
+ }
  get storedBytes(){return this.#used;}
  get logicalBytes(){return this.#logical;}
  // All writes serialized by the caller. Concurrent calls are not supported.
