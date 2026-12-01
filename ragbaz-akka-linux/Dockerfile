@@ -59,8 +59,9 @@ COPY --from=cargo-tools /cargo-tools/bin/ /usr/local/bin/
 RUN rustup component add rustfmt clippy \
  && rustup target add wasm32-unknown-unknown wasm32-wasip1 wasm32-wasip2 x86_64-unknown-linux-musl \
  && npm install --global --no-audit --no-fund @bytecodealliance/jco@1.43.0 @bytecodealliance/preview2-shim@0.32.0 \
- && uv python install 3.12 \
- && ln -s /opt/node22/bin/node /usr/local/bin/node22
+ && UV_CACHE_DIR=/tmp/uv-cache uv python install 3.12 \
+ && ln -s /opt/node22/bin/node /usr/local/bin/node22 \
+ && rm -rf /cache /tmp/uv-cache /root/.npm
 COPY akka.py /opt/ragbaz-akka/bin/akka
 COPY recipes/ /opt/ragbaz-akka/recipes/
 COPY sbom/ /opt/ragbaz-akka/sbom/

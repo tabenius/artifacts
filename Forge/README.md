@@ -46,8 +46,9 @@ tools like cosign and ORAS read directly.
   `docker.io/library/*` and `forgejo/*` images on first use and serves them
   afterwards, e.g. `127.0.0.1:5300/mirror/ghcr.io/tabenius/ragbaz-akka:core`.
   Actions can be mirrored into the forge as repositories and resolved with
-  `FORGE_ACTIONS_URL=self`. Reads are anonymous for podman, skopeo, ORAS and
-  containerd; the Docker CLI is challenged on `/v2/` once authentication is
+  `FORGE_ACTIONS_URL=self`. Only `mirror/**` is readable anonymously; fleet
+  images need the `fleet` account. Anonymous reads work for podman, skopeo,
+  ORAS and containerd; the Docker CLI is challenged on `/v2/` once authentication is
   configured, so run `docker login` (any fleet account) before pulling. Zot
   is OCI-native; `http.compat: ["docker2s2"]` lets it accept the Docker
   schema-2 manifests that `docker push` sends.
@@ -98,6 +99,10 @@ profile with its privileged engine on a separate host, or, as ragbaz-akka's
 VM mode matures, VM-isolated runners (Firecracker, Kata, cloud-hypervisor).
 
 ### Operations and backup
+
+- A runner keeps its credentials in the `runner-state` volume. After
+  resetting Forgejo's database, start the runner once with
+  `RUNNER_REREGISTER=1` (or remove that volume) so it registers again.
 
 - Back up `forgejo-data` with `forgejo dump`
   (`docker compose exec forgejo forgejo dump --file /var/lib/gitea/dump.zip`)

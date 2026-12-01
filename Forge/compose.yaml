@@ -103,6 +103,7 @@ services:
       FORGE_INTERNAL_URL: http://forgejo:3000
       RUNNER_NAME: fleet-akka
       RUNNER_CAPACITY: ${RUNNER_CAPACITY:-1}
+      RUNNER_REREGISTER: ${RUNNER_REREGISTER:-0}
     secrets: [runner_secret]
     volumes:
       - runner-state:/var/lib/forgejo-runner

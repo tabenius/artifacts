@@ -22,10 +22,24 @@
     },
     "accessControl": {
       "repositories": {
-        "**": {
+        "mirror/**": {
           "anonymousPolicy": [
             "read"
           ],
+          "policies": [
+            {
+              "users": [
+                "fleet"
+              ],
+              "actions": [
+                "read",
+                "create",
+                "update"
+              ]
+            }
+          ]
+        },
+        "**": {
           "policies": [
             {
               "users": [

@@ -212,11 +212,12 @@ def runner(argv):
     home = Path(os.environ.get("RUNNER_HOME", "/opt/actions-runner"))
     if not (home / "run.sh").is_file():
         sys.exit("akka: this image has no GitHub runner; use the runner target")
-    config = os.environ.pop("ACTIONS_RUNNER_INPUT_JITCONFIG", "")
-    if not config:
+    # The runner reads ACTIONS_RUNNER_INPUT_JITCONFIG itself; keeping it out of
+    # argv keeps it out of /proc/*/cmdline, readable by any process.
+    if not os.environ.get("ACTIONS_RUNNER_INPUT_JITCONFIG"):
         sys.exit("akka: set ACTIONS_RUNNER_INPUT_JITCONFIG (from POST /repos/{owner}/{repo}/actions/runners/generate-jitconfig "
                  "with labels [self-hosted, ragbaz-akka]); registration tokens are never stored")
-    os.execvp("runuser", ["runuser", "-u", "runner", "--", str(home / "run.sh"), "--jitconfig", config, *argv])
+    os.execvp("runuser", ["runuser", "--preserve-environment", "-u", "runner", "--", str(home / "run.sh"), *argv])
 
 
 def sbom(argv):

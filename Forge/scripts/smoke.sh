@@ -47,7 +47,7 @@ echo "forge smoke: workflow ran on ragbaz-akka and succeeded"
 
 curl -fsS "http://$registry/v2/" >/dev/null || fail "Zot not reachable"
 mirror="$registry/mirror/docker.io/library/busybox:1.37"
-# Anonymous reads work over the API (and for podman, skopeo, oras, containerd).
+# The mirror is readable anonymously (podman, skopeo, oras, containerd, API).
 code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: application/vnd.oci.image.index.v1+json' \
   "http://$registry/v2/mirror/docker.io/library/busybox/manifests/1.37")
 [ "$code" = 200 ] || fail "anonymous mirror read returned HTTP $code"
@@ -67,5 +67,8 @@ if "$engine" push -q "$registry/fleet/smoke:1" >/dev/null 2>&1; then fail "anony
 "$engine" login -u fleet --password-stdin "$registry" < secrets/zot-fleet-password >/dev/null
 "$engine" push -q "$registry/fleet/smoke:1" >/dev/null || fail "fleet push refused"
 echo "forge smoke: Zot refuses anonymous pushes and accepts the fleet user"
+code=$(curl -s -o /dev/null -w '%{http_code}' "http://$registry/v2/fleet/smoke/manifests/1")
+[ "$code" = 401 ] || fail "fleet image readable anonymously (HTTP $code)"
+echo "forge smoke: fleet images are not readable anonymously"
 api -X DELETE "$base/api/v1/repos/$admin/$repo" >/dev/null
 echo "forge smoke: ok"

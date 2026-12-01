@@ -5,6 +5,9 @@ state=/var/lib/forgejo-runner
 config=$state/config.yml
 mkdir -p "$state/work" /cache/actcache
 sed "s/^  capacity: .*/  capacity: ${RUNNER_CAPACITY:-1}/" /etc/forgejo-runner/config.yml > "$config"
+if [ "${RUNNER_REREGISTER:-0}" = 1 ]; then
+  rm -f "$state/.runner"
+fi
 if [ ! -s "$state/.runner" ]; then
   # Deprecated in runner v13 in favour of server.connections, but still the
   # offline, secret-based path; see README "Runner registration".
