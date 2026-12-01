@@ -1,0 +1,40 @@
+# docker compose run --rm akka [build|ci ...|doctor|sbom]
+# AKKA_IMAGE: an image id recorded by build-image.sh (never a moving tag).
+name: ragbaz-akka
+services:
+  akka:
+    image: ${AKKA_IMAGE:?run ./build-image.sh and export AKKA_IMAGE}
+    platform: linux/amd64
+    init: true
+    environment:
+      AKKA_IMAGE: ${AKKA_IMAGE}
+      SOURCE_KIND: ${SOURCE_KIND:-directory}
+      SOURCE_REPOSITORY: ${SOURCE_REPOSITORY:-}
+      SOURCE_REF: ${SOURCE_REF:-}
+      PROJECT_SUBDIR: ${PROJECT_SUBDIR:-.}
+      BUILD_RECIPE: ${BUILD_RECIPE:-auto}
+      OUTPUT_UID: ${OUTPUT_UID:-1000}
+      OUTPUT_GID: ${OUTPUT_GID:-1000}
+      CARGO_BUILD_JOBS: ${CARGO_BUILD_JOBS:-2}
+    volumes:
+      - type: bind
+        source: ${SOURCE_DIR:?set SOURCE_DIR to the sources}
+        target: /source
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${OUTPUT_DIR:?set OUTPUT_DIR to an empty directory}
+        target: /out
+        bind: {create_host_path: false}
+      - cargo-registry:/usr/local/cargo/registry
+      - cargo-git:/usr/local/cargo/git
+      - cache:/cache
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 2048
+    mem_limit: ${AKKA_MEMORY:-12g}
+volumes:
+  cargo-registry:
+  cargo-git:
+  cache:

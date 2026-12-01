@@ -1,0 +1,93 @@
+name: ragbaz-akka-publish
+# Build ragbaz-akka images in CI and host them in GHCR with signed build
+# provenance and an SBOM attestation bound to each pushed digest.
+on:
+  push:
+    branches: [main]
+    paths: ['ragbaz-akka-linux/**', '.github/workflows/ragbaz-akka-publish.yml']
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: 'JSON list of targets, e.g. ["core","desktop","docs","android","full","runner"]'
+        default: '["core","desktop","docs","android"]'
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  attestations: write
+concurrency:
+  group: ragbaz-akka-publish-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.targets || '["core","desktop","docs"]') }}
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/ragbaz-akka
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space for large image builds
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force
+          df -h /
+      - id: meta
+        run: |
+          version=$(cat ragbaz-akka-linux/VERSION)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tags=$IMAGE:$version-${{ matrix.target }},$IMAGE:${{ matrix.target }},$IMAGE:${{ matrix.target }}-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ragbaz-akka-linux
+          target: ${{ matrix.target }}
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            AKKA_VERSION=${{ steps.meta.outputs.version }}
+          labels: |
+            org.opencontainers.image.title=ragbaz-akka
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}-${{ matrix.target }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.url=https://github.com/${{ github.repository }}/tree/main/ragbaz-akka-linux
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=GPL-3.0-or-later
+            cc.ragbaz.akka.runner=oci: host Linux kernel >= 4.18 x86_64; no kernel in image
+      - name: SBOM bound to the pushed digest (contents + kernel and runner requirements)
+        run: |
+          ref="$IMAGE@${{ steps.build.outputs.digest }}"
+          docker pull --quiet "$ref"
+          docker run --rm --entrypoint sh "$ref" -c '
+            python3 /opt/ragbaz-akka/sbom/akka_sbom.py runtime --runner container --tested-with "GitHub Actions ubuntu-latest, $1" > /tmp/runtime.cdx.json
+            python3 /opt/ragbaz-akka/sbom/akka_sbom.py assemble /opt/ragbaz-akka/sbom/out/image-contents.cdx.json /tmp/runtime.cdx.json --image-digest "$2"
+          ' sh "$(docker --version)" "${{ steps.build.outputs.digest }}" > akka-${{ matrix.target }}.cdx.json
+      - name: Smoke test the pushed core image
+        if: matrix.target == 'core'
+        run: ragbaz-akka-linux/tests/smoke.sh "$IMAGE@${{ steps.build.outputs.digest }}"
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - uses: actions/attest-sbom@v2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          sbom-path: akka-${{ matrix.target }}.cdx.json
+          push-to-registry: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ragbaz-akka-${{ matrix.target }}-sbom
+          path: akka-${{ matrix.target }}.cdx.json
