@@ -38,8 +38,20 @@ Before calling an entry qualified, record all of:
 | Evidence | Commands, toolchain, runtime/backend configuration and results |
 | Integrity | Schema/vector digests over exact retained files |
 
-No schema hashes or cross-language qualifications have been generated here.
+The [first evidence tranche](evidence/rebsync-38ed375.md) records four schema
+hashes, two owner vector hashes and narrow independent checks. No full
+cross-runtime qualification has been established.
 Missing fields are explicit qualification blockers, not implied success.
+
+### Source-pinned entries
+
+- [CAS chunk reference v1](entries/cas-chunk.v1.md)
+- [Blob recipe v1](entries/blob-recipe.v1.md)
+- [Signed receipts and checkpoints v1](entries/receipts.v1.md)
+
+Entries describe existing owner formats; proposed registry infrastructure
+remains separate. These entries use a newer explicitly pinned revision than the
+initial inventory below.
 
 ## Initial observed inventory
 

@@ -119,3 +119,7 @@ Every future adapter should demonstrate:
 
 No backend is qualified by this draft. Test commands, runtime constraints and
 results belong in later evidence records.
+
+See the [draft acceptance scenarios](scenarios.md) for concrete cases tied to
+the first source-pinned model entries, including the distinction between schema
+validation, semantic validation and execution outcomes.
