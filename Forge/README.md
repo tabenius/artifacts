@@ -138,3 +138,11 @@ ForgeFed federation in Forgejo is experimental and partial. Host-executor
 jobs are not isolated from one another. `docker://` jobs and service
 containers need the `dind` profile. SQLite suits a small fleet; switch to
 PostgreSQL for many users or busy CI.
+
+## CAD Engineering Design Index integration
+
+The `tabenius/cad` repository has a Forgejo-specific workflow at `.forgejo/workflows/cad.yml` targeting the `akka` label. This deliberately avoids the `docker compose config` command in CAD's GitHub CI, because the default host-executor runner has no Docker socket. It runs the existing Rust index and Python headless-check tests, the engineering plan consistency check, and produces an unsigned check-log inventory and source CycloneDX SBOM.
+
+**Operator onboarding:** configure `tabenius/cad` as a **pull-mirrored** GitHub repository in Forgejo, restrict workflow execution to trusted RAGBAZ contributors, verify that the mirrored `main` SHA matches GitHub, and check the first real CAD workflow run and `cad-forge-checks` artifact. Do not configure both forges as writable authorities. The CAD-specific guide is [CAD Forge integration](https://github.com/tabenius/cad/blob/main/docs/FORGE-INTEGRATION.md).
+
+The CAD workflow uses `actions/checkout@v4` and `actions/upload-artifact@v4`; validate that the installed Forgejo version and action-resolution policy can fetch and run them. This integration is configuration, **not confirmation that CAD is currently mirrored or that its Forgejo workflow passed**. KiCad CLI is not part of the documented akka core toolchain, so real ERC/DRC jobs need a separate pinned KiCad-enabled executor.
