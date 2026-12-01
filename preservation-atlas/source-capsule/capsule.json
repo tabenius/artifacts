@@ -1,0 +1,92 @@
+{
+  "schema": "ragbaz.source-artifact/1",
+  "profile": "atlas-markdoc/1",
+  "entry": "demo/preservation/atlas.md",
+  "upstream": {
+    "repository": "tabenius/ragbaz-common",
+    "commit": "0ecfa7e34b3a94dc4efd8c4d03f409f73ccb1083"
+  },
+  "files": [
+    {
+      "path": "scripts/build-preservation.mjs",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "src/content/markdoc-ragbaz.js",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "src/content/markdoc.js",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "src/content/visualizations.js",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "src/content/geometry3d.js",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "src/content/preservation-models.js",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "src/widgets/dom.js",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "src/widgets/keyboard-contract.js",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "demo/preservation/atlas.md",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "demo/preservation/atlas.css",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "demo/preservation/atlas.js",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "demo/preservation/sw.js",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "LICENSE",
+      "kind": "source",
+      "basis": "exact upstream file"
+    },
+    {
+      "path": "package.json",
+      "kind": "source",
+      "basis": "new minimal build declaration"
+    },
+    {
+      "path": "package-lock.json",
+      "kind": "derived",
+      "basis": "subset of upstream lockfile with new root"
+    }
+  ],
+  "claims": [
+    {
+      "kind": "inferred",
+      "text": "Older dependency versions may work; minimum working versions not established."
+    }
+  ]
+}
