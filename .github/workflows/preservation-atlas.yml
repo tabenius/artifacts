@@ -1,0 +1,83 @@
+name: Reproduce Preservation Atlas
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'preservation-atlas/source.lock.json'
+      - '.github/workflows/preservation-atlas.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: tabenius/ragbaz-common
+          ref: 0ecfa7e34b3a94dc4efd8c4d03f409f73ccb1083
+          path: common
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Reproduce exact release
+        run: |
+          set -eu
+          test "$(git -C common rev-parse HEAD)" = "$(node -p "require('./preservation-atlas/source.lock.json').commit")"
+          npm ci --prefix common
+          node common/scripts/build-preservation.mjs --output "$RUNNER_TEMP/atlas"
+          node --input-type=module <<'JS'
+          import {readFileSync, readdirSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {join} from 'node:path';
+          import assert from 'node:assert/strict';
+          const dir=join(process.env.RUNNER_TEMP,'atlas');
+          const lock=JSON.parse(readFileSync('preservation-atlas/source.lock.json'));
+          const m=JSON.parse(readFileSync(join(dir,'release.json')));
+          assert.equal(m.schema,'ragbaz.educational-artifact/1');
+          assert.equal(m.release,lock.release);
+          const names=['atlas.css','atlas.js','atlas.md','dom.js','icon-192.png','icon-512.png','index.html','keyboard.js','manifest.webmanifest','models.js','release.json','sw.js'];
+          assert.deepEqual(readdirSync(dir).sort(),names.sort());
+          for(const [name,digest] of Object.entries(m.files)){
+            assert.ok(names.includes(name));
+            assert.equal(createHash('sha256').update(readFileSync(join(dir,name))).digest('hex'),digest);
+          }
+          for(const name of ['atlas.css','atlas.js','atlas.md','dom.js','keyboard.js','models.js'])
+            assert.deepEqual(readFileSync(join(dir,name)),readFileSync(join('preservation-atlas',name)));
+          JS
+      - uses: actions/upload-artifact@v5
+        with:
+          name: preservation-atlas
+          path: ${{ runner.temp }}/atlas/
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: preservation-atlas-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: preservation-atlas
+          path: generated-atlas
+      - name: Commit only the reproduced release files
+        run: |
+          set -eu
+          for name in atlas.css atlas.js atlas.md dom.js icon-192.png icon-512.png index.html keyboard.js manifest.webmanifest models.js release.json sw.js; do
+            cp "generated-atlas/$name" "preservation-atlas/$name"
+            git add -- "preservation-atlas/$name"
+          done
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Materialize verified Preservation Atlas release"
+          git push origin HEAD:main

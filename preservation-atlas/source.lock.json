@@ -1,0 +1,8 @@
+{
+  "schema": "ragbaz.artifact-source/1",
+  "repository": "tabenius/ragbaz-common",
+  "commit": "0ecfa7e34b3a94dc4efd8c4d03f409f73ccb1083",
+  "release": "dad47d24a591006e48dca5a3edceb2908637ad3d6ad4956fc703aba794aebae3",
+  "upstream_artifact_sha256": "464506978dcb46e6888a548710894bf77c6aee4f2ac70d62f780ca6679f1476f",
+  "workflow_run": 46612671098
+}
