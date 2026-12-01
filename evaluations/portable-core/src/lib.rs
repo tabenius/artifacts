@@ -1,7 +1,7 @@
 //! Evaluation only. Uses the actual portable crates, not a second algorithm.
 use rebsync_core::{blob::{self, BlobRecipe}, cas::Cas, storage::MemoryObjectStorage};
 
-pub fn observe(domain: &str, chunk_bytes: u64, data: &[u8]) -> anyhow_result::Result<BlobRecipe> {
+pub fn observe(domain: &str, chunk_bytes: u64, data: &[u8]) -> Result<BlobRecipe, String> {
     let store = MemoryObjectStorage::new();
     let cas = Cas::new(&store, domain).map_err(|e| e.to_string())?;
     // Host budget for this probe, not a protocol invariant.
@@ -12,9 +12,6 @@ pub fn observe(domain: &str, chunk_bytes: u64, data: &[u8]) -> anyhow_result::Re
     blob::verify(&cas, &recipe).map_err(|e| e.to_string())?;
     Ok(recipe)
 }
-mod anyhow_result {
-    pub type Result<T> = std::result::Result<T, String>;
-}
 
 pub fn catalogue_alias(selector: &str) -> bool {
     ragbaz_unit_core::VersionSelector::is_alias(selector)
@@ -24,7 +21,7 @@ pub fn catalogue_alias(selector: &str) -> bool {
 mod component {
     use super::*;
     use rebsync_core::cas::ChunkRef;
-    wit_bindgen::generate!({ path: "wit", world: "probe" });
+    wit_bindgen::generate!({ path: "wit", world: "probe", generate_all });
     use exports::ragbaz::artifact_probe::preservation::{Guest, Observation};
     use ragbaz::substrate::values::{FixedRecipe, ChunkRef as WitChunk};
     struct Component;
