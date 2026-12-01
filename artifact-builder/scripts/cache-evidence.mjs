@@ -1,0 +1,13 @@
+import {readFile,writeFile,stat} from 'node:fs/promises';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {createReadStream} from 'node:fs';
+const sha=async path=>{const h=createHash('sha256');for await(const b of createReadStream(path))h.update(b);return h.digest('hex');};
+const dir=process.env.ARTIFACT_OUTPUT;if(!dir)throw Error('ARTIFACT_OUTPUT required');
+const archive='dependency-cache.tar.gz',path=join(dir,archive);
+const locks={};
+for(const name of ['artifact-builder/package-lock.json','preservation-atlas/source-capsule/package-lock.json'])locks[name]=await sha(name);
+const capsule=await sha(join(dir,'builder-source-capsule.zip'));
+const manifest={schema:'ragbaz.dependency-cache-observation/1',kind:'derived',archive:{name:archive,sha256:await sha(path),size:(await stat(path)).size},source_capsule_sha256:capsule,locks,host:{platform:process.platform,arch:process.arch,node:process.version,npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim()},scope:'npm content-addressed cache for this host and locked builds; excludes OS, Node/npm executables, other platform binaries and WeftMark Python environment',claim:'cache packaged; independent offline rebuild is separately verified by CI',trust:'unsigned-self-observation'};
+await writeFile(join(dir,'dependency-cache.json'),JSON.stringify(manifest,null,2)+'\n');

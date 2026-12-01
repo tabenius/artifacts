@@ -24,6 +24,12 @@
       "commit": "c7d3a7813b82cb677424ccd3c684834e43e698c7",
       "path": "contracts/task-observations.v1.json",
       "destination": "frog/task-observations.v1.json"
+    },
+    {
+      "repository": "tabenius/ragbaz-unit-core",
+      "commit": "70eff1d9c1e4aa3ca77f8f5eb3552cd01b8534f7",
+      "path": "hosts/js/host.mjs",
+      "destination": "unit/host.mjs"
     }
   ]
 }
