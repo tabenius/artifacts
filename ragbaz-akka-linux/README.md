@@ -101,6 +101,10 @@ Tauri-Builder-Pieces runs unchanged with
   container (`jobs.<id>.container.image`) once it is published to a
   registry; their runners speak the same workflow syntax.
 
+## Inspect build and CI observations
+
+Open the [shared local fleet widgets](../Forge/widgets/README.md) and select the emitted `provenance.slsa.json`. Reported outcome and image identity are not signature or output-integrity verification.
+
 ## Evidence and standards
 
 - **SLSA v1 provenance** in an in-toto v1 Statement, `/out/provenance.slsa.json`:
