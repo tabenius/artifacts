@@ -1,0 +1,9 @@
+{
+  "schema": "ragbaz.oci-test-source-pin/v1",
+  "repository": "tabenius/ragbaz-common",
+  "commit": "b01c53f4ddd0d51552649c0b5902a8f14f441088",
+  "files": {
+    "src/content/oci-inspection.js": "cdbcd1892c0da887843a2e7a010547bd3c3c29f1",
+    "src/content/oci-layout-browser.js": "1fc59522d3092094e597a445c5415c8ef8e4a024"
+  }
+}
