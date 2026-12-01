@@ -1,0 +1,93 @@
+name: Artifact builder alpha and WeftMark evidence
+on:
+  pull_request:
+    paths:
+      - 'artifact-builder/**'
+      - 'preservation-atlas/source-capsule/**'
+      - '.github/workflows/artifact-builder.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Set output directories
+        run: |
+          echo "ARTIFACT_OUTPUT=$RUNNER_TEMP/artifact-releases" >> "$GITHUB_ENV"
+          echo "BUILDER_OUTPUT=$RUNNER_TEMP/builder-web" >> "$GITHUB_ENV"
+      - name: Install minimal capsule dependencies and verify native rebuild
+        run: |
+          set -eu
+          npm ci --prefix preservation-atlas/source-capsule --omit=optional --ignore-scripts
+          node preservation-atlas/source-capsule/scripts/build-preservation.mjs --output "$RUNNER_TEMP/native-atlas"
+          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('preservation-atlas/release.json')),b=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/native-atlas/release.json'));if(a.release!==b.release)throw Error('release mismatch')"
+      - name: Qualify offline dependency-cache reconstruction
+        run: |
+          set -eu
+          npm ci --prefix preservation-atlas/source-capsule --omit=optional --ignore-scripts --cache "$RUNNER_TEMP/capsule-cache"
+          rm -rf preservation-atlas/source-capsule/node_modules
+          npm ci --prefix preservation-atlas/source-capsule --offline --omit=optional --ignore-scripts --cache "$RUNNER_TEMP/capsule-cache"
+          node preservation-atlas/source-capsule/scripts/build-preservation.mjs --output "$RUNNER_TEMP/offline-atlas"
+          diff -r "$RUNNER_TEMP/native-atlas" "$RUNNER_TEMP/offline-atlas"
+      - name: Build from reviewed dependency lock
+        run: |
+          set -eu
+          cd artifact-builder
+          npm ci --ignore-scripts
+          npm run build
+          npm test
+      - name: Rebuild builder from extracted source capsule with cached dependencies
+        run: |
+          set -eu
+          node artifact-builder/scripts/extract-builder-source.mjs "$RUNNER_TEMP/rebuild-source"
+          cd "$RUNNER_TEMP/rebuild-source"
+          npm ci --prefix preservation-atlas/source-capsule --offline --omit=optional --ignore-scripts
+          npm ci --prefix artifact-builder --offline --ignore-scripts
+          ARTIFACT_OUTPUT="$RUNNER_TEMP/rebuilt-releases" BUILDER_OUTPUT="$RUNNER_TEMP/rebuilt-web" npm run build --prefix artifact-builder
+          cmp "$ARTIFACT_OUTPUT/builder.zip" "$RUNNER_TEMP/rebuilt-releases/builder.zip"
+      - name: Checkout pinned WeftMark for independent evidence capture
+        uses: actions/checkout@v5
+        with:
+          repository: tabenius/weftmark
+          ref: ec65e611e645dfedbcc0bcc16a29b9ea24d78c74
+          path: .weftmark-ci
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Install pinned WeftMark and capture command-bound evidence
+        run: |
+          set -eu
+          printf '\n/.weftmark-ci/\n/preservation-atlas/source-capsule/node_modules/\n' >> .git/info/exclude
+          uv sync --project .weftmark-ci --locked --no-dev
+          wm="$PWD/.weftmark-ci/.venv/bin/weftmark"
+          test "$(git -C .weftmark-ci rev-parse HEAD)" = "ec65e611e645dfedbcc0bcc16a29b9ea24d78c74"
+          evidence="$ARTIFACT_OUTPUT/weftmark"
+          mkdir -p "$evidence"
+          ledger="$evidence/ledger.jsonl"
+          git switch -c "weftmark-qualification-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          "$wm" --ledger "$ledger" changeset create artifact-builder-alpha --goal "Verify exact builder and deliverable archives" --scope "file:artifact-builder/**" --scope "file:preservation-atlas/source-capsule/**"
+          "$wm" --ledger "$ledger" claim acquire artifact-builder-alpha --agent ci --session qualification
+          "$wm" --ledger "$ledger" --json evidence run artifact-builder-alpha --id verify-packages --kind test --command node artifact-builder/scripts/verify.mjs > "$evidence/verification.json"
+          "$wm" --ledger "$ledger" --json bundle export artifact-builder-alpha --output "$evidence/changeset.bundle.json"
+          "$wm" --json bundle verify "$evidence/changeset.bundle.json" > "$evidence/bundle-verification.json"
+          git rev-parse HEAD > "$evidence/commit.txt"
+          git -C .weftmark-ci rev-parse HEAD > "$evidence/weftmark-commit.txt"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: builder-alpha-releases-and-evidence
+          path: ${{ runner.temp }}/artifact-releases/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v5
+        with:
+          name: atlas-source-dependency-cache
+          path: ${{ runner.temp }}/capsule-cache/_cacache/
+          if-no-files-found: error

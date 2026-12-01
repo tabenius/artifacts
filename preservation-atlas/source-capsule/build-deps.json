@@ -1,0 +1,32 @@
+{
+  "schema": "ragbaz.build-dependencies/1",
+  "profile": "atlas-node-markdoc/1",
+  "runtime": {
+    "node": {
+      "declared_minimum": "22.0.0",
+      "basis": "upstream declared minimum; older releases not qualified"
+    },
+    "npm": {
+      "requirement": "supports lockfileVersion 3",
+      "minimum": "not established"
+    }
+  },
+  "packages": [
+    {
+      "name": "@markdoc/markdoc",
+      "locked": "0.5.10",
+      "minimum": "not established",
+      "basis": "exact upstream release pin; no lower-version claim",
+      "integrity": "sha512-5HwkG2cLG/ivffeJlxGmraJ9erYfsaYz9rjG1KCf46PLy+yhrBQWw26h69GewNUHbyKNW6FrXuDYgbl2kvIYdA=="
+    },
+    {
+      "name": "yaml",
+      "locked": "2.9.1",
+      "minimum": "not established",
+      "basis": "exact upstream release pin; no lower-version claim",
+      "integrity": "sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw=="
+    }
+  ],
+  "install": "npm ci --omit=optional --ignore-scripts",
+  "offline": "offline npm cache not included in this source tree; no OS or Node executable included"
+}
