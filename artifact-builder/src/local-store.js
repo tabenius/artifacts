@@ -1,4 +1,4 @@
-import {check,sha256,VFS,recipeId} from './vfs.js';
+import {check,sha256,VFS,chunkKey} from './vfs.js';
 import {readZip,DEFAULT_POLICY} from './zip.js';
 export const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
 export function done(tx){return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('transaction aborted'));tx.onerror=()=>reject(tx.error||Error('transaction failed'));});}
@@ -46,7 +46,7 @@ export class PersistentSource {
    check(root.schema==='ragbaz.local-source-root/1'&&Array.isArray(root.files)&&root.files.length<=DEFAULT_POLICY.entries,'unsupported root');
    const archive=await request(tx.objectStore('archives').get(ROOT));check(archive instanceof Uint8Array&&archive.length<=DEFAULT_POLICY.archive,'missing source archive');
    const files=[];for(const f of root.files){const recipe=await request(tx.objectStore('recipes').get(f.recipe_id));check(recipe,'missing recipe');files.push({...f,recipe});}
-   const keys=new Set();for(const f of files){check(Array.isArray(f.recipe.chunks)&&f.recipe.chunks.length<=262144,'invalid stored recipe');for(const c of f.recipe.chunks)keys.add('cas/v1/domains/'+c.domain+'/chunks/sha256/'+c.sha256.slice(0,2)+'/'+c.sha256);}
+   const keys=new Set();for(const f of files){check(Array.isArray(f.recipe.chunks)&&f.recipe.chunks.length<=262144,'invalid stored recipe');for(const c of f.recipe.chunks)keys.add(chunkKey(c));}
    check(keys.size<=262144,'too many chunks');const chunks=[];let total=0;
    for(const key of keys){const bytes=await request(tx.objectStore('chunks').get(key));check(bytes instanceof Uint8Array,'missing chunk');total+=bytes.length;check(total<=DEFAULT_POLICY.expanded,'stored chunks exceed budget');chunks.push({key,bytes});}
    return {root,archive,snapshot:{domain:root.domain,chunkBytes:root.chunkBytes,files,chunks}};

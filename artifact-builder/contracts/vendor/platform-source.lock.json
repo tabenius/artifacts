@@ -3,13 +3,13 @@
   "sources": [
     {
       "repository": "tabenius/ragbaz-unit-core",
-      "commit": "eb80ccd18fd68d9b825a98af00c4919d4d60ee82",
+      "commit": "186e33436043fcf1223903f7abda97bf1146af0b",
       "path": "contracts/inbox.v1.fixture.json",
       "destination": "unit/inbox.v1.fixture.json"
     },
     {
       "repository": "tabenius/ragbaz-unit-core",
-      "commit": "eb80ccd18fd68d9b825a98af00c4919d4d60ee82",
+      "commit": "186e33436043fcf1223903f7abda97bf1146af0b",
       "path": "wit/inbox/inbox.wit",
       "destination": "unit/inbox.wit"
     },

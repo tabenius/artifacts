@@ -27,6 +27,7 @@ export class VFS {
  }
  get domain(){return this.#domain;}
  get capabilities(){return {atomicCreateIfAbsent:true,boundedRangeRead:true,durablePublication:false,resumable:false,maximumObjectBytes:BigInt(this.#limit)};}
+ async readChunk(reference){const key=chunkKey(reference);check(reference.domain===this.#domain,'chunk outside selected domain');const b=this.#chunks.get(key);if(!b)return undefined;check(b.length===reference.size&&await sha256(b)===reference.sha256,'chunk integrity failure');return b.slice();}
  snapshot(){
   check(!this.#writing,'VFS write in progress');
   return {domain:this.#domain,chunkBytes:this.#chunkBytes,files:this.list(),chunks:[...this.#chunks].map(([key,bytes])=>({key,bytes:bytes.slice()}))};
