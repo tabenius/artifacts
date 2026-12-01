@@ -15,6 +15,7 @@ Credentials come from each endpoint's credential_ref and never appear in output.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -67,14 +68,22 @@ class Forge:
     def token(self):
         if self._token is None:
             kind, _, where = self.endpoint.get("credential_ref", "").partition(":")
-            if kind == "gh-cli":
-                self._token = subprocess.check_output(["gh", "auth", "token", "--hostname", where], text=True).strip()
-            elif kind == "file":
-                self._token = Path(os.path.expanduser(where)).read_text().strip()
-            elif kind == "env":
-                self._token = os.environ[where]
-            else:
-                raise self.Unavailable(f"no usable credential_ref for {self.endpoint['id']}")
+            try:
+                if kind == "gh-cli":
+                    self._token = subprocess.check_output(
+                        ["gh", "auth", "token", "--hostname", where],
+                        text=True, stderr=subprocess.DEVNULL, timeout=15).strip()
+                elif kind == "file":
+                    self._token = Path(os.path.expanduser(where)).read_text().strip()
+                elif kind == "env":
+                    self._token = os.environ[where].strip()
+                else:
+                    raise self.Unavailable("credential source unsupported")
+            except (OSError, KeyError, ValueError, subprocess.SubprocessError):
+                raise self.Unavailable("credential unavailable") from None
+            if not self._token or any(ord(ch) < 33 or ord(ch) > 126 for ch in self._token):
+                self._token = None
+                raise self.Unavailable("credential unavailable")
         return self._token
 
     def call(self, method, path, body=None, ok_missing=False):
@@ -86,8 +95,16 @@ class Forge:
                      "Content-Type": "application/json", "User-Agent": "ragbaz-forge-ci/1"})
         try:
             with self.opener.open(request, timeout=60) as response:
-                raw = response.read()
-                return json.loads(raw) if raw else {}
+                raw = response.read(8 * 1024 * 1024 + 1)
+                if len(raw) > 8 * 1024 * 1024:
+                    raise self.Unavailable("forge response exceeds byte budget")
+                try:
+                    value = json.loads(raw) if raw else {}
+                except (ValueError, RecursionError):
+                    raise self.Unavailable("invalid forge response") from None
+                if not isinstance(value, dict):
+                    raise self.Unavailable("invalid forge response")
+                return value
         except urllib.error.HTTPError as error:
             if ok_missing and error.code == 404:
                 return None
@@ -187,6 +204,8 @@ def dispatch(args):
 def observe_one(forge, repository, workflow, commit):
     doc = {"schema": "ragbaz.ci.run-observation/1", "repository": repository, "workflow": workflow, "observed_at": now()}
     if commit:
+        if not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", commit):
+            raise ValueError("expected full commit digest")
         doc["commit"] = commit
     if not forge.endpoint["capabilities"]["workflow_runs"]:
         return {**doc, "availability": "unsupported", "reason": "forge has no workflow runs"}
@@ -199,27 +218,49 @@ def observe_one(forge, repository, workflow, commit):
         else:
             runs = forge.call("GET", f"repos/{owner}/{name}/actions/runs?limit=30", ok_missing=True)
             runs = [] if runs is None else (runs.get("workflow_runs") or runs.get("entries") or [])
-            runs = [r for r in runs if (r.get("workflow_id") or r.get("path") or "").split("@")[0].endswith(workflow)
-                    and (not commit or r.get("head_sha", r.get("commit_sha")) == commit)]
     except Forge.Unavailable as error:
         return {**doc, "availability": "unavailable", "reason": str(error)}
+    if (not isinstance(runs, list) or len(runs) > 30 or
+            any(not isinstance(r, dict) or type(r.get("id")) not in (int, str)
+                or not re.fullmatch(r"[0-9]{1,64}", str(r["id"])) for r in runs)):
+        return {**doc, "availability": "unavailable", "reason": "invalid provider run list"}
+    if not forge.github:
+        # Exact filename, not a suffix (e.g. other-ci.yml != ci.yml).
+        runs = [r for r in runs
+                if isinstance(r.get("workflow_id") or r.get("path"), str)
+                and (r.get("workflow_id") or r.get("path")).split("@")[0].rsplit("/", 1)[-1] == workflow
+                and (not commit or r.get("head_sha", r.get("commit_sha")) == commit)]
     if not runs:
         return {**doc, "availability": "missing", "reason": "no run of this workflow" + (" for this commit" if commit else "")}
-    raw = max(runs, key=lambda r: int(r.get("id", 0)))
-    status = STATUS.get(raw.get("status", ""), "unknown")
+    raw = max(runs, key=lambda r: int(r["id"]))
+    observed = raw.get("head_sha", raw.get("commit_sha"))
+    if not isinstance(observed, str) or not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", observed):
+        return {**doc, "availability": "unavailable", "reason": "invalid provider commit"}
+    raw_status = raw.get("status")
+    status = STATUS.get(raw_status, "unknown") if isinstance(raw_status, str) else "unknown"
     run = {"id": str(raw["id"]), "status": status, "commit": raw.get("head_sha", raw.get("commit_sha"))}
     if status == "completed":
-        conclusion = raw.get("conclusion") or (raw.get("status") if raw.get("status") in CONCLUSION else None)
-        run["conclusion"] = CONCLUSION.get(conclusion or "", "unknown")
+        conclusion = raw.get("conclusion") or (raw_status if isinstance(raw_status, str) and raw_status in CONCLUSION else None)
+        run["conclusion"] = CONCLUSION.get(conclusion, "unknown") if isinstance(conclusion, str) else "unknown"
     for key, field in (("event", "event"), ("web_url", "html_url"), ("started_at", "run_started_at"), ("completed_at", "updated_at")):
         value = raw.get(field) or (raw.get("started") if key == "started_at" else None)
         if value and key in ("started_at", "completed_at"):
             if key == "completed_at" and status != "completed":
                 continue
-            value = datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        if value:
+            try:
+                parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    continue
+                value = parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            except (ValueError, AttributeError, OverflowError):
+                continue
+        if isinstance(value, str) and 0 < len(value) <= (64 if key == "event" else 2048):
+            if key == "web_url" and not re.fullmatch(r"https?://[^\s@]+", value):
+                continue
             run[key] = value
-    return {**doc, "commit": run["commit"], "availability": "available", "run": run}
+    # Keep the requested commit distinct from the provider's observed commit.
+    # An unexpected result is visible to the widget, not a match by assertion.
+    return {**doc, "availability": "available", "run": run}
 
 
 def observe(args):
@@ -254,6 +295,8 @@ def main():
         result = {"placement": placement, "dispatch": dispatch, "observe": observe}[args.command](args)
     except Forge.Unavailable as error:
         sys.exit(f"forge_ci: forge unavailable: {error}")
+    except ValueError:
+        parser.error("invalid observation input")
     print(json.dumps(result, indent=2))
 
 

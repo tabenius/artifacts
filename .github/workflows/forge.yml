@@ -22,6 +22,7 @@ jobs:
         run: |
           python3 -m pip install --quiet 'jsonschema==4.26.0'
           python3 -m unittest discover -s contracts -p 'test_*.py'
+          python3 -m unittest discover -s ci -p 'test_*.py'
       - name: Compose file resolves with placeholder secrets
         run: |
           mkdir -p secrets && for f in forgejo-secret-key forgejo-internal-token forgejo-jwt-secret runner-secret zot-htpasswd rustfs.env runner-s3.env; do echo x > "secrets/$f"; done
