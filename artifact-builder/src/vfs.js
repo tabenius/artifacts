@@ -19,7 +19,7 @@ export async function recipeId(r){
  return sha256(concat([utf8('rbq.blob-recipe.v1\0fixed-v1\0'),utf8(r.domain),utf8(r.sha256),u64(r.size),u64(r.chunk_bytes),u64(r.chunks.length),...r.chunks.flatMap(c=>[utf8(c.sha256),u64(c.size)])]));
 }
 export class VFS {
- #chunks=new Map();#recipes=new Map();#paths=new Map();#used=0;#logical=0;#limit;#domain;#chunkBytes;
+ #writing=false;#chunks=new Map();#recipes=new Map();#paths=new Map();#used=0;#logical=0;#limit;#domain;#chunkBytes;
  constructor({domain=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),budget=64*1024*1024,chunkBytes=1024*1024}={}){
   check(hex(domain,32)&&Number.isSafeInteger(budget)&&budget>0&&Number.isInteger(chunkBytes)&&chunkBytes>0&&chunkBytes<=67108864,'invalid VFS policy');this.#domain=domain;this.#limit=budget;this.#chunkBytes=chunkBytes;
  }
@@ -28,6 +28,7 @@ export class VFS {
  get logicalBytes(){return this.#logical;}
  // All writes serialized by the caller. Concurrent calls are not supported.
  async put(path,input){
+  check(!this.#writing,'concurrent VFS write refused');this.#writing=true;try{
   safePath(path);check(input instanceof Uint8Array&&input.length<=this.#limit-this.#logical,'logical budget exceeded');
   for(const p of this.#paths.keys()){const a=p.toLowerCase(),b=path.toLowerCase();check(a!==b&&!a.startsWith(b+'/')&&!b.startsWith(a+'/'),'duplicate or conflicting path');}
   const bytes=input.slice();const pending=new Map(),chunks=[];let extra=0;
@@ -35,6 +36,7 @@ export class VFS {
   check(extra<=this.#limit-this.#used,'physical budget exceeded');
   const recipe={schema:'rbq.blob-recipe.v1',domain:this.#domain,sha256:await sha256(bytes),size:bytes.length,chunk_bytes:this.#chunkBytes,chunks};
   const id=await recipeId(recipe);for(const [k,b] of pending)this.#chunks.set(k,b);this.#used+=extra;this.#logical+=bytes.length;this.#recipes.set(id,recipe);this.#paths.set(path,id);return {path,recipe_id:id,recipe:structuredClone(recipe)};
+  }finally{this.#writing=false;}
  }
  list(){return [...this.#paths].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([path,id])=>({path,recipe_id:id,recipe:structuredClone(this.#recipes.get(id))}));}
  async read(path){const r=this.#recipes.get(this.#paths.get(safePath(path)));check(r,'missing VFS path');const parts=[];for(const c of r.chunks){const b=this.#chunks.get(chunkKey(c));check(b&&b.length===c.size&&await sha256(b)===c.sha256,'chunk integrity failure');parts.push(b);}const result=concat(parts);check(result.length===r.size&&await sha256(result)===r.sha256,'blob integrity failure');return result;}

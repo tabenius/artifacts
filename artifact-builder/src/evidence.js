@@ -19,6 +19,6 @@ export async function packageEvidence(files,inputs,build){
  files.set('META-INF/package.json',manifestBytes);files.set('META-INF/sbom.cdx.json',sbomBytes);files.set('META-INF/provenance.intoto.json',json(provenance));
  return {manifestDigest,sbomDigest:await sha256(sbomBytes),provenanceDigest:await sha256(files.get('META-INF/provenance.intoto.json'))};
 }
-export async function archiveStatement(zip,evidence,sourceDigest){
- return {_type:'https://in-toto.io/Statement/v1',subject:[{name:'deliverable.zip',digest:{sha256:await sha256(zip)}}],predicateType:'https://ragbaz.cc/contracts/artifact-package-observation/v1',predicate:{trust:'unsigned-self-observation',source_archive_sha256:sourceDigest,manifest_sha256:evidence.manifestDigest,sbom_sha256:evidence.sbomDigest,provenance_sha256:evidence.provenanceDigest}};
+export async function archiveStatement(zip,evidence,sourceDigest,name='deliverable.zip'){
+ return {_type:'https://in-toto.io/Statement/v1',subject:[{name,digest:{sha256:await sha256(zip)}}],predicateType:'https://ragbaz.cc/contracts/artifact-package-observation/v1',predicate:{trust:'unsigned-self-observation',source_archive_sha256:sourceDigest,manifest_sha256:evidence.manifestDigest,sbom_sha256:evidence.sbomDigest,provenance_sha256:evidence.provenanceDigest}};
 }

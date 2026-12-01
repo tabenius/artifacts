@@ -28,7 +28,7 @@ export async function buildAtlas(vfs,sourceDigest){
  files.set('release.json',json({schema:'ragbaz.educational-artifact/1',release,source_sha256:hashes['atlas.md'],worker_template_sha256:workerTemplate,files:hashes}));
  hashes['release.json']=await sha256(files.get('release.json'));
  files.set('sw.js',utf8(sw.replace('/*RELEASE*/null',JSON.stringify(release)).replace('/*ASSETS*/{}',JSON.stringify(hashes))));
- const evidence=await packageEvidence(files,inputs,{profile:'atlas-markdoc/1',installed_profile_sha256:trusted.profileDigest,source_archive_sha256:sourceDigest,dependencies:trusted.dependencies,method:'installed renderer; pinned runtime assets; no uploaded code execution'});
+ const evidence=await packageEvidence(files,inputs,{profile:'atlas-markdoc/1',installed_profile_sha256:trusted.profileDigest,builder_source_sha256:trusted.builderSourceDigest,source_archive_sha256:sourceDigest,dependencies:trusted.dependencies,method:'installed renderer; pinned runtime assets; no uploaded code execution'});
  const zip=await writeZip(files);
  return {zip,files,evidence,statement:await archiveStatement(zip,evidence,sourceDigest)};
 }
