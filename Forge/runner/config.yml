@@ -1,0 +1,26 @@
+# forgejo-runner configuration for the fleet. Jobs use the host executor:
+# they run inside this container, i.e. on ragbaz-akka, without Docker.
+log:
+  level: info
+  job_level: info
+runner:
+  file: /var/lib/forgejo-runner/.runner
+  capacity: 1
+  timeout: 3h
+  shutdown_timeout: 10m
+  fetch_interval: 5s
+  envs:
+    CI: "true"
+    AKKA: "1"
+  # GitHub's hosted labels map onto akka, so .github/workflows run unchanged.
+  labels:
+    - akka:host
+    - self-hosted:host
+    - ubuntu-latest:host
+    - ubuntu-24.04:host
+    - ubuntu-22.04:host
+cache:
+  enabled: true
+  dir: /cache/actcache
+host:
+  workdir_parent: /var/lib/forgejo-runner/work

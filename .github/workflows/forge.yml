@@ -1,0 +1,27 @@
+name: forge
+on:
+  push:
+    paths: ['Forge/**', '.github/workflows/forge.yml']
+  pull_request:
+    paths: ['Forge/**', '.github/workflows/forge.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: Forge
+jobs:
+  validate:
+    # Static checks; scripts/smoke.sh is the full end-to-end test on a host.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: for f in scripts/*.sh runner/entrypoint.sh; do bash -n "$f"; done
+      - run: python3 -m json.tool zot/config.json > /dev/null
+      - name: Compose file resolves with placeholder secrets
+        run: |
+          mkdir -p secrets && for f in forgejo-secret-key forgejo-internal-token forgejo-jwt-secret runner-secret zot-htpasswd; do echo x > "secrets/$f"; done
+          cp .env.example .env
+          docker compose config --quiet
+          docker compose --profile dind config --quiet
+      - name: Zot accepts its configuration
+        run: docker run --rm -v "$PWD/zot/config.json:/etc/zot/config.json:ro" ghcr.io/project-zot/zot-linux-amd64:v2.1.23@sha256:b68f727fe35c1eb45b2ae91519dfb0e33192d69b5104882c3e7809b7146c4a02 verify /etc/zot/config.json

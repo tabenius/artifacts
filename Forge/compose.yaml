@@ -1,0 +1,156 @@
+# ragbaz forge: Forgejo (git, issues, packages, Actions, ForgeFed federation),
+# forgejo-runner on ragbaz-akka, and Zot (OCI registry and pull-through mirror).
+#
+#   scripts/setup.sh            # once: secrets, .env, Zot credentials
+#   docker compose up -d        # or: podman compose up -d
+#   scripts/smoke.sh            # admin, runner online, a workflow run, Zot pull
+#
+# Every image is digest-pinned. Ports bind to FORGE_BIND (loopback by default):
+# publish through the fleet's reverse proxy or mesh, not directly.
+name: ragbaz-forge
+
+x-hardening: &hardening
+  restart: unless-stopped
+  init: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  logging:
+    driver: local
+    options: {max-size: 20m, max-file: "5"}
+
+services:
+  forgejo:
+    <<: *hardening
+    image: codeberg.org/forgejo/forgejo:17.0.2-rootless@sha256:39362ab93a94c0c9b8b330d2a877ddbb3f02fa8c0cba1b8d686d437b39f36a04
+    user: "1000:1000"
+    environment:
+      FORGEJO__server__DOMAIN: ${FORGE_DOMAIN}
+      FORGEJO__server__ROOT_URL: ${FORGE_ROOT_URL}
+      FORGEJO__server__SSH_DOMAIN: ${FORGE_DOMAIN}
+      FORGEJO__server__SSH_PORT: ${FORGE_SSH_PORT}
+      FORGEJO__server__SSH_LISTEN_PORT: "2222"
+      FORGEJO__server__START_SSH_SERVER: "true"
+      FORGEJO__server__LFS_START_SERVER: "true"
+      FORGEJO__database__DB_TYPE: sqlite3
+      FORGEJO__database__SQLITE_JOURNAL_MODE: WAL
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__security__SECRET_KEY__FILE: /run/secrets/forgejo_secret_key
+      FORGEJO__security__INTERNAL_TOKEN__FILE: /run/secrets/forgejo_internal_token
+      FORGEJO__oauth2__JWT_SECRET__FILE: /run/secrets/forgejo_jwt_secret
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+      FORGEJO__service__REQUIRE_SIGNIN_VIEW: ${FORGE_REQUIRE_SIGNIN:-false}
+      FORGEJO__service__DEFAULT_KEEP_EMAIL_PRIVATE: "true"
+      FORGEJO__repository__DEFAULT_BRANCH: main
+      FORGEJO__repository__DEFAULT_PUSH_CREATE_PRIVATE: "true"
+      # Actions: GitHub-syntax workflows from .forgejo/workflows, else .github/workflows.
+      FORGEJO__actions__ENABLED: "true"
+      # `uses: actions/checkout@v4` and other fleet actions resolve on GitHub.
+      # Mirror them into this forge and set "self" to build without GitHub.
+      FORGEJO__actions__DEFAULT_ACTIONS_URL: ${FORGE_ACTIONS_URL:-github}
+      FORGEJO__packages__ENABLED: "true"
+      # ForgeFed (ActivityPub) federation: experimental in Forgejo; it needs a
+      # public HTTPS ROOT_URL that other instances can reach.
+      FORGEJO__federation__ENABLED: ${FORGE_FEDERATION:-true}
+      FORGEJO__migrations__ALLOWED_DOMAINS: github.com,*.github.com,codeberg.org,code.forgejo.org
+      FORGEJO__mailer__ENABLED: "false"
+      FORGEJO__cron__ENABLED: "true"
+      FORGEJO__log__LEVEL: Info
+    secrets: [forgejo_secret_key, forgejo_internal_token, forgejo_jwt_secret]
+    volumes:
+      - forgejo-data:/var/lib/gitea
+    ports:
+      - ${FORGE_BIND:-127.0.0.1}:${FORGE_HTTP_PORT:-3300}:3000
+      - ${FORGE_BIND:-127.0.0.1}:${FORGE_SSH_PORT:-2223}:2222
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks: [forge]
+
+  # One-shot: register the runner's shared secret with Forgejo (idempotent).
+  runner-register:
+    image: codeberg.org/forgejo/forgejo:17.0.2-rootless@sha256:39362ab93a94c0c9b8b330d2a877ddbb3f02fa8c0cba1b8d686d437b39f36a04
+    user: "1000:1000"
+    restart: "no"
+    depends_on:
+      forgejo: {condition: service_healthy}
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        forgejo forgejo-cli actions register --config /var/lib/gitea/custom/conf/app.ini --work-path /var/lib/gitea
+        --name fleet-akka --secret-file /run/secrets/runner_secret --keep-labels
+    secrets: [runner_secret]
+    volumes:
+      - forgejo-data:/var/lib/gitea
+    networks: [forge]
+
+  # Runs jobs on the ragbaz-akka image itself (host executor): no Docker
+  # socket and no privileged container. Jobs share this container: trusted
+  # repositories only (see README, "Isolation").
+  runner:
+    <<: *hardening
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    build:
+      context: runner
+      args:
+        AKKA_IMAGE: ${AKKA_IMAGE:-ghcr.io/tabenius/ragbaz-akka:core}
+    image: ragbaz-forge-runner:local
+    depends_on:
+      runner-register: {condition: service_completed_successfully}
+    environment:
+      FORGE_INTERNAL_URL: http://forgejo:3000
+      RUNNER_NAME: fleet-akka
+      RUNNER_CAPACITY: ${RUNNER_CAPACITY:-1}
+    secrets: [runner_secret]
+    volumes:
+      - runner-state:/var/lib/forgejo-runner
+      - runner-cache:/cache
+    mem_limit: ${RUNNER_MEMORY:-12g}
+    pids_limit: 4096
+    networks: [forge]
+
+  # Optional: a Docker engine for `docker://` jobs and service containers.
+  # It is privileged; enable only for trusted workloads: --profile dind
+  dind:
+    profiles: [dind]
+    image: docker.io/library/docker:29-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
+    restart: unless-stopped
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - dind-certs:/certs
+      - dind-data:/var/lib/docker
+    networks: [forge]
+
+  zot:
+    <<: *hardening
+    image: ghcr.io/project-zot/zot-linux-amd64:v2.1.23@sha256:b68f727fe35c1eb45b2ae91519dfb0e33192d69b5104882c3e7809b7146c4a02
+    command: ["serve", "/etc/zot/config.json"]
+    volumes:
+      - ./zot/config.json:/etc/zot/config.json:ro
+      - ./secrets/zot-htpasswd:/etc/zot/htpasswd:ro
+      - zot-data:/var/lib/registry
+    ports:
+      - ${FORGE_BIND:-127.0.0.1}:${ZOT_PORT:-5300}:5000
+    # Distroless image: no shell for a healthcheck; scripts/smoke.sh probes /v2/.
+    networks: [forge]
+
+secrets:
+  forgejo_secret_key: {file: ./secrets/forgejo-secret-key}
+  forgejo_internal_token: {file: ./secrets/forgejo-internal-token}
+  forgejo_jwt_secret: {file: ./secrets/forgejo-jwt-secret}
+  runner_secret: {file: ./secrets/runner-secret}
+
+volumes:
+  forgejo-data:
+  runner-state:
+  runner-cache:
+  dind-certs:
+  dind-data:
+  zot-data:
+
+networks:
+  forge: {}

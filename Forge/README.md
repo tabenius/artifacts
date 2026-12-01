@@ -1,0 +1,135 @@
+# ragbaz forge
+
+A self-hosted forge for the ragbaz fleet: Git hosting, review, packages and
+CI that speak GitHub's workflow syntax, run on the fleet's own builder image
+(ragbaz-akka), keep a local OCI registry and mirror, and can federate with
+other forges. One Compose file; every image digest-pinned.
+
+```sh
+scripts/setup.sh                 # secrets (never committed) and .env
+$EDITOR .env                     # FORGE_DOMAIN, FORGE_ROOT_URL, AKKA_IMAGE digest
+docker compose up -d             # podman compose works the same
+scripts/smoke.sh                 # proves every part, see "Verification"
+```
+
+## Tools and responsibilities
+
+| tool | version | responsibility |
+|---|---|---|
+| **Forgejo** | 17.0.2 (rootless image) | Git over HTTPS and SSH, users and organisations, issues and pull requests, wikis, releases, package registry (OCI, Cargo, npm, PyPI, Debian, generic), mirrors to and from other forges, the Actions control plane, and ForgeFed federation |
+| **Forgejo Actions** | built into Forgejo | schedules workflows written in GitHub Actions syntax from `.forgejo/workflows` (else `.github/workflows`), keeps logs, artifacts and caches, hands jobs to runners by label |
+| **ForgeFed** | Forgejo `[federation]` | ActivityPub-based federation between forges (in Forgejo today: following and starring across instances; more is in development). Enabled, but experimental, and only meaningful with a public HTTPS `ROOT_URL` |
+| **forgejo-runner** | 13.2.2 | pulls jobs from Forgejo (outbound only, no inbound port) and executes them; here on **ragbaz-akka**, so every fleet toolchain is present |
+| **Zot** | 2.1.23 | OCI-native registry: fleet images and artifacts (signatures, SBOMs and attestations as OCI 1.1 referrers), pull-through mirror of ghcr.io, Docker Hub and the Forgejo registries for disconnected builds, integrity scrubbing, garbage collection, search and UI |
+| docker:dind | 29 (profile `dind`, optional) | a Docker engine for `docker://` jobs and service containers; privileged, so off by default |
+
+Forgejo's own package registry and Zot overlap on purpose. Forgejo packages
+belong to repositories and their permissions (a project's crates, wheels,
+releases). Zot is infrastructure: the fleet's images, the mirror that lets
+builds run without the internet, and a store for supply-chain evidence that
+tools like cosign and ORAS read directly.
+
+## Adapted to the fleet
+
+- **Jobs run on ragbaz-akka.** The runner image is ragbaz-akka plus the
+  pinned runner binary. Jobs use the host executor, so they run inside that
+  container: Rust (native, musl, wasm), Node, uv, Gleam/BEAM, wasm tools, act
+  and Syft are present, with no Docker socket and no privileged container.
+- **GitHub workflows run unchanged.** The runner maps `ubuntu-latest`,
+  `ubuntu-24.04`, `ubuntu-22.04` and `self-hosted` onto akka (plus its own
+  label `akka`), and `uses:` actions resolve on GitHub
+  (`FORGE_ACTIONS_URL=github`). GitHub-only features do not exist here:
+  `actions/attest-*`, GitHub OIDC tokens, hosted-image specifics. Guard such
+  steps with `if: github.server_url == 'https://github.com'` and keep evidence
+  portable: akka writes SLSA provenance and CycloneDX SBOMs itself.
+- **Mirrors for disconnected work.** Zot fetches `ghcr.io/tabenius/*`,
+  `docker.io/library/*` and `forgejo/*` images on first use and serves them
+  afterwards, e.g. `127.0.0.1:5300/mirror/ghcr.io/tabenius/ragbaz-akka:core`.
+  Actions can be mirrored into the forge as repositories and resolved with
+  `FORGE_ACTIONS_URL=self`. Reads are anonymous for podman, skopeo, ORAS and
+  containerd; the Docker CLI is challenged on `/v2/` once authentication is
+  configured, so run `docker login` (any fleet account) before pulling. Zot
+  is OCI-native; `http.compat: ["docker2s2"]` lets it accept the Docker
+  schema-2 manifests that `docker push` sends.
+- **Private by default where it matters.** Registration is closed, new
+  repositories pushed by Git are private, e-mail addresses are hidden, ports
+  bind to loopback. Publish through the fleet's reverse proxy or mesh.
+- **Small footprint.** SQLite in WAL mode, one runner, local volumes: one
+  modest fleet node is enough. Move to PostgreSQL and more runners when load
+  says so, not before.
+
+## Methodology
+
+1. **One authority per repository.** Today GitHub is authoritative: the
+   forge pull-mirrors GitHub repositories (Forgejo migrations with mirroring)
+   and runs their workflows. When a repository moves, flip the direction:
+   the forge becomes authoritative and push-mirrors to GitHub, which stays
+   the public face. Never let both accept writes.
+2. **Workflows are portable by construction.** GitHub syntax, tools from the
+   akka image rather than setup actions where possible, evidence written by
+   the build itself, platform-specific steps guarded.
+3. **Inbound and outbound are explicit.** Forgejo receives HTTPS, SSH and
+   webhooks; runners only dial out to Forgejo and to dependency registries
+   (or to Zot and the other mirrors when disconnected); Zot dials out only to
+   the registries it mirrors. No component needs the Docker socket except the
+   optional `dind` engine.
+4. **Pinned inputs, recorded outputs.** Images are digest-pinned here;
+   `AKKA_IMAGE` should be a digest; builds produce SBOMs and provenance;
+   images and evidence go to Zot by digest.
+5. **Secrets stay out of Git.** `scripts/setup.sh` writes them under
+   `secrets/` (ignored, mode 0600) and Compose passes them as files; the
+   runner registers with a shared secret, not a token pasted from the UI.
+
+### Runner registration
+
+`runner-register` runs `forgejo-cli actions register --secret-file` against
+the Forgejo data volume (idempotent, `--keep-labels`); the runner derives its
+credentials from the same 40-hex secret with `create-runner-file`. Runner 13
+marks that path deprecated in favour of `server.connections` with a uuid and
+token; the shared secret keeps registration offline and reproducible, and the
+move is a configuration change when Forgejo drops it.
+
+### Isolation
+
+Host-executor jobs share the runner container and its caches: use it for
+trusted repositories (the fleet's own). For untrusted code, use ephemeral
+runners (`--ephemeral` registration, one job per fresh container), the `dind`
+profile with its privileged engine on a separate host, or, as ragbaz-akka's
+VM mode matures, VM-isolated runners (Firecracker, Kata, cloud-hypervisor).
+
+### Operations and backup
+
+- Back up `forgejo-data` with `forgejo dump`
+  (`docker compose exec forgejo forgejo dump --file /var/lib/gitea/dump.zip`)
+  and the Zot volume; preserve both with rbq like any other fleet data.
+- Upgrade by changing one pinned digest at a time; Forgejo migrates its
+  database on start, so back up first and read its release notes.
+- `scripts/smoke.sh` after every change.
+
+## Verification
+
+`scripts/smoke.sh` brings the stack up and checks, in order: Forgejo is
+healthy; the runner is online; a pushed repository's workflow
+(`example/.forgejo/workflows/akka.yml`: checkout, `cargo run --locked`,
+toolchain versions) succeeds on akka; Zot serves reads, mirrors
+`docker.io/library/busybox` on demand, refuses anonymous pushes and accepts
+the fleet user. It uses a throwaway Docker configuration.
+
+## Alternatives
+
+| role | chosen | alternatives and why not (yet) |
+|---|---|---|
+| forge | **Forgejo**: GPL, governed by Codeberg e.V., light, GitHub-like, Actions-compatible, federating | **Gitea** (MIT; nearly the same software, governed by a company). **GitLab CE** (complete, but 4-8 GB RAM and its own CI syntax). **SourceHut** (minimal, VM builds, e-mail workflow, no Actions syntax). **OneDev** (all-in-one, own CI). **Radicle** (peer-to-peer and offline-first; a strong complement for the mesh, not a hosted forge) |
+| CI engine | **Forgejo Actions** + forgejo-runner: GitHub syntax, outbound-only runners | **Woodpecker** (Apache-2.0, simple container pipelines, own YAML). **Dagger** (pipelines as code that run identically anywhere; could sit inside jobs). **GitHub's actions/runner** (only for GitHub; akka has a `runner` target). **Buildbot**, **Concourse**, **Tekton** (larger, more moving parts) |
+| local workflow runs | act inside ragbaz-akka (`akka ci`) | forgejo-runner `exec`; Dagger |
+| registry | **Zot**: OCI-native, single binary, sync mirror, referrers | **Forgejo packages** (per repository, no mirror). **Harbor** (CNCF, complete, heavy: PostgreSQL, Redis, several services). **CNCF Distribution** (minimal, no fine-grained access or scrubbing). **Quay** (heavy) |
+| federation | ForgeFed in Forgejo | Radicle for peer-to-peer replication; push/pull mirrors between forges |
+| isolation for untrusted jobs | ephemeral runners / `dind` profile | rootless Podman, gVisor, Kata Containers, Firecracker |
+| supply-chain evidence | SLSA + CycloneDX from akka, OCI referrers in Zot | cosign/Sigstore for signatures (self-hostable Rekor and Fulcio), in-toto/witness, Dependency-Track for SBOM intake |
+
+## Limits
+
+ForgeFed federation in Forgejo is experimental and partial. Host-executor
+jobs are not isolated from one another. `docker://` jobs and service
+containers need the `dind` profile. SQLite suits a small fleet; switch to
+PostgreSQL for many users or busy CI.

@@ -1,0 +1,9 @@
+name: akka
+on: [push]
+jobs:
+  build:
+    runs-on: akka
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo run --locked
+      - run: gleam --version && wasmtime --version && uv --version
