@@ -1,0 +1,52 @@
+// Browser/Node/Deno/Bun portable, ephemeral, domain-scoped CAS.
+const encoder=new TextEncoder();
+export const sha256=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+export const utf8=s=>encoder.encode(s);
+export const text=bytes=>new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
+export function check(ok,msg){if(!ok)throw new Error(msg);}
+function u64(n){const b=new Uint8Array(8);new DataView(b.buffer).setBigUint64(0,BigInt(n));return b;}
+export function concat(parts){const out=new Uint8Array(parts.reduce((n,b)=>n+b.length,0));let at=0;for(const b of parts){out.set(b,at);at+=b.length;}return out;}
+export function safePath(path){
+ check(typeof path==='string'&&path.length<=512&&path.split('/').every(p=>/^[A-Za-z0-9_.-]+$/.test(p)&&p!=='.'&&p!=='..'&&!p.endsWith('.')&&!/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(p)),'unsafe or unsupported portable path');
+ return path;
+}
+export function chunkKey(c){check(hex(c.domain,32)&&hex(c.sha256,64)&&Number.isSafeInteger(c.size)&&c.size>0&&c.size<=67108864,'invalid chunk');return 'cas/v1/domains/'+c.domain+'/chunks/sha256/'+c.sha256.slice(0,2)+'/'+c.sha256;}
+export async function recipeId(r){
+ check(r.schema==='rbq.blob-recipe.v1'&&hex(r.domain,32)&&hex(r.sha256,64)&&Number.isSafeInteger(r.size)&&r.size>=0&&r.size<=17592186044416&&Number.isInteger(r.chunk_bytes)&&r.chunk_bytes>=1&&r.chunk_bytes<=67108864&&Array.isArray(r.chunks)&&r.chunks.length<=262144,'invalid recipe');
+ let size=0;for(const [i,c] of r.chunks.entries()){chunkKey(c);check(c.domain===r.domain&&c.size<=r.chunk_bytes&&(i===r.chunks.length-1||c.size===r.chunk_bytes),'invalid chunk sequence');size+=c.size;}
+ check(size===r.size&&r.chunks.length===Math.ceil(size/r.chunk_bytes),'recipe length mismatch');
+ return sha256(concat([utf8('rbq.blob-recipe.v1\0fixed-v1\0'),utf8(r.domain),utf8(r.sha256),u64(r.size),u64(r.chunk_bytes),u64(r.chunks.length),...r.chunks.flatMap(c=>[utf8(c.sha256),u64(c.size)])]));
+}
+export class VFS {
+ #chunks=new Map();#recipes=new Map();#paths=new Map();#used=0;#logical=0;#limit;#domain;#chunkBytes;
+ constructor({domain=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),budget=64*1024*1024,chunkBytes=1024*1024}={}){
+  check(hex(domain,32)&&Number.isSafeInteger(budget)&&budget>0&&Number.isInteger(chunkBytes)&&chunkBytes>0&&chunkBytes<=67108864,'invalid VFS policy');this.#domain=domain;this.#limit=budget;this.#chunkBytes=chunkBytes;
+ }
+ get domain(){return this.#domain;}
+ get storedBytes(){return this.#used;}
+ get logicalBytes(){return this.#logical;}
+ // All writes serialized by the caller. Concurrent calls are not supported.
+ async put(path,input){
+  safePath(path);check(input instanceof Uint8Array&&input.length<=this.#limit-this.#logical,'logical budget exceeded');
+  for(const p of this.#paths.keys()){const a=p.toLowerCase(),b=path.toLowerCase();check(a!==b&&!a.startsWith(b+'/')&&!b.startsWith(a+'/'),'duplicate or conflicting path');}
+  const bytes=input.slice();const pending=new Map(),chunks=[];let extra=0;
+  for(let at=0;at<bytes.length;at+=this.#chunkBytes){const b=bytes.slice(at,at+this.#chunkBytes);const c={domain:this.#domain,sha256:await sha256(b),size:b.length};const key=chunkKey(c);if(!this.#chunks.has(key)&&!pending.has(key)){pending.set(key,b);extra+=b.length;}chunks.push(c);}
+  check(extra<=this.#limit-this.#used,'physical budget exceeded');
+  const recipe={schema:'rbq.blob-recipe.v1',domain:this.#domain,sha256:await sha256(bytes),size:bytes.length,chunk_bytes:this.#chunkBytes,chunks};
+  const id=await recipeId(recipe);for(const [k,b] of pending)this.#chunks.set(k,b);this.#used+=extra;this.#logical+=bytes.length;this.#recipes.set(id,recipe);this.#paths.set(path,id);return {path,recipe_id:id,recipe:structuredClone(recipe)};
+ }
+ list(){return [...this.#paths].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([path,id])=>({path,recipe_id:id,recipe:structuredClone(this.#recipes.get(id))}));}
+ async read(path){const r=this.#recipes.get(this.#paths.get(safePath(path)));check(r,'missing VFS path');const parts=[];for(const c of r.chunks){const b=this.#chunks.get(chunkKey(c));check(b&&b.length===c.size&&await sha256(b)===c.sha256,'chunk integrity failure');parts.push(b);}const result=concat(parts);check(result.length===r.size&&await sha256(result)===r.sha256,'blob integrity failure');return result;}
+}
+export async function ingestBlob(blob,budget){check(blob instanceof Blob&&blob.size<=budget,'blob budget exceeded');return new Uint8Array(await blob.arrayBuffer());}
+export async function ingestURL(value,budget,signal){
+ const url=new URL(value);check(url.protocol==='https:'&&!url.username&&!url.password,'HTTPS URL without credentials required');
+ const res=await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal});check(res.ok&&res.body,'URL retrieval failed');
+ const reader=res.body.getReader(),parts=[];let n=0;try{for(;;){const {value,done}=await reader.read();if(done)break;n+=value.length;check(n<=budget,'URL budget exceeded');parts.push(value);}return concat(parts);}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+}
+export function ingestDOM(element,budget){
+ check(element?.tagName==='SCRIPT'&&element.type==='application/octet-stream','expected inert DOM blob');
+ const b64=element.textContent.trim();check(b64.length<=Math.ceil(budget/3)*4&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(b64),'invalid or oversized base64');
+ const raw=atob(b64);check(raw.length<=budget,'DOM budget exceeded');return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
