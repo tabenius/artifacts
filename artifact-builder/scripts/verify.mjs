@@ -1,5 +1,7 @@
 // Trusted verification program; reads ZIP data only and executes no package code.
-import {readFile} from 'node:fs/promises';
+import {readFile,stat} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {createReadStream} from 'node:fs';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {readZip} from '../src/zip.js';
@@ -55,6 +57,17 @@ export async function verifyReleaseSet(dir){
  for(const item of dp.inputs){const b=await atlas.read(item.path);assert.equal(b.length,item.size);assert.equal(await sha256(b),item.sha256);}
  reports.push({artifact:'builder-source-capsule',archive_sha256:capsuleDigest,source_identity_sha256:manifest.source_identity_sha256,files:manifest.inputs.length});
  reports.push({artifact:'atlas-source-capsule',archive_sha256:atlasDigest,files:as.predicate.files.length});
+ let cache;
+ try{cache=await object('dependency-cache.json');}catch(error){if(error.code!=='ENOENT'||process.env.REQUIRE_DEPENDENCY_CACHE==='1')throw error;}
+ if(cache){
+  assert.equal(cache.schema,'ragbaz.dependency-cache-observation/1');assert.equal(cache.source_capsule_sha256,capsuleDigest);
+  assert.equal(cache.archive.name,'dependency-cache.tar.gz');
+  const path=join(dir,cache.archive.name);assert.equal((await stat(path)).size,cache.archive.size);
+  const h=createHash('sha256');for await(const b of createReadStream(path))h.update(b);assert.equal(h.digest('hex'),cache.archive.sha256);
+  assert.deepEqual(Object.keys(cache.locks).sort(),['artifact-builder/package-lock.json','preservation-atlas/source-capsule/package-lock.json']);
+  for(const [name,digest] of Object.entries(cache.locks))assert.equal(await sha256(await capsule.read(name)),digest);
+  reports.push({artifact:'dependency-cache',archive_sha256:cache.archive.sha256,host:cache.host,trust:'integrity checked; runtime and operating system excluded'});
+ }
  return reports;
 }
 const dir=process.env.ARTIFACT_OUTPUT;

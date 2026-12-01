@@ -42,16 +42,25 @@ jobs:
         run: |
           set -eu
           cd artifact-builder
-          npm ci --ignore-scripts
+          npm ci --ignore-scripts --cache "$RUNNER_TEMP/capsule-cache"
           npm run build
           npm test
-      - name: Rebuild builder from extracted source capsule with cached dependencies
+          npm run test:browser
+      - name: Package exact dependency cache for the qualified host
+        run: |
+          set -eu
+          npm cache verify --cache "$RUNNER_TEMP/capsule-cache"
+          tar --sort=name -czf "$ARTIFACT_OUTPUT/dependency-cache.tar.gz" -C "$RUNNER_TEMP/capsule-cache" _cacache
+          node artifact-builder/scripts/cache-evidence.mjs
+      - name: Rebuild builder from extracted source capsule and independent extracted dependency cache
         run: |
           set -eu
           node artifact-builder/scripts/extract-builder-source.mjs "$RUNNER_TEMP/rebuild-source"
+          mkdir "$RUNNER_TEMP/rebuild-cache"
+          tar -xzf "$ARTIFACT_OUTPUT/dependency-cache.tar.gz" -C "$RUNNER_TEMP/rebuild-cache"
           cd "$RUNNER_TEMP/rebuild-source"
-          npm ci --prefix preservation-atlas/source-capsule --offline --omit=optional --ignore-scripts
-          npm ci --prefix artifact-builder --offline --ignore-scripts
+          npm ci --prefix preservation-atlas/source-capsule --offline --omit=optional --ignore-scripts --cache "$RUNNER_TEMP/rebuild-cache"
+          npm ci --prefix artifact-builder --offline --ignore-scripts --cache "$RUNNER_TEMP/rebuild-cache"
           ARTIFACT_OUTPUT="$RUNNER_TEMP/rebuilt-releases" BUILDER_OUTPUT="$RUNNER_TEMP/rebuilt-web" npm run build --prefix artifact-builder
           cmp "$ARTIFACT_OUTPUT/builder.zip" "$RUNNER_TEMP/rebuilt-releases/builder.zip"
       - name: Checkout pinned WeftMark for independent evidence capture
@@ -75,7 +84,7 @@ jobs:
           git switch -c "weftmark-qualification-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           "$wm" --ledger "$ledger" changeset create artifact-builder-alpha --goal "Verify exact builder and deliverable archives" --scope "file:artifact-builder/**" --scope "file:preservation-atlas/source-capsule/**"
           "$wm" --ledger "$ledger" claim acquire artifact-builder-alpha --agent ci --session qualification
-          "$wm" --ledger "$ledger" --json evidence run artifact-builder-alpha --id verify-packages --kind test --command node artifact-builder/scripts/verify.mjs > "$evidence/verification.json"
+          REQUIRE_DEPENDENCY_CACHE=1 "$wm" --ledger "$ledger" --json evidence run artifact-builder-alpha --id verify-packages --kind test --command node artifact-builder/scripts/verify.mjs > "$evidence/verification.json"
           "$wm" --ledger "$ledger" --json bundle export artifact-builder-alpha --output "$evidence/changeset.bundle.json"
           "$wm" --json bundle verify "$evidence/changeset.bundle.json" > "$evidence/bundle-verification.json"
           git rev-parse HEAD > "$evidence/commit.txt"
@@ -85,9 +94,4 @@ jobs:
         with:
           name: builder-alpha-releases-and-evidence
           path: ${{ runner.temp }}/artifact-releases/
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v5
-        with:
-          name: atlas-source-dependency-cache
-          path: ${{ runner.temp }}/capsule-cache/_cacache/
           if-no-files-found: error

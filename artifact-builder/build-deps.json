@@ -7,7 +7,7 @@
       "qualification": "Node 22 family; exact minor in build provenance; older releases untested"
     },
     "browser": {
-      "qualification": "ES2022, Web Crypto, Streams, Service Worker, Cache Storage; browser matrix pending"
+      "qualification": "ES2022, Web Crypto, Streams, Service Worker, Cache Storage, IndexedDB; Chromium qualification workflow"
     }
   },
   "packages": [
@@ -30,6 +30,11 @@
       "name": "esbuild",
       "locked": "0.27.3",
       "scope": "build only"
+    },
+    {
+      "name": "playwright-core",
+      "locked": "1.64.1",
+      "scope": "browser qualification only"
     }
   ],
   "minimum_versions": "Lower package versions are not qualified; exact lock pins are the supported alpha versions.",

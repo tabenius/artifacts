@@ -12,10 +12,12 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
-    "esbuild": "0.27.3"
+    "esbuild": "0.27.3",
+    "playwright-core": "1.64.1"
   },
   "scripts": {
     "build": "node scripts/install-profile.mjs && node scripts/build.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs"
   }
 }
