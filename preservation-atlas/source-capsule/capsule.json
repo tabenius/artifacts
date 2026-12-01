@@ -81,6 +81,16 @@
       "path": "package-lock.json",
       "kind": "derived",
       "basis": "subset of upstream lockfile with new root"
+    },
+    {
+      "path": "README.md",
+      "kind": "source",
+      "basis": "authored capsule documentation or build declaration"
+    },
+    {
+      "path": "build-deps.json",
+      "kind": "source",
+      "basis": "authored capsule documentation or build declaration"
     }
   ],
   "claims": [

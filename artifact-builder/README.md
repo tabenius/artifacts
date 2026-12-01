@@ -12,3 +12,21 @@ universal contract constraints. Never execute uploaded code in the builder.
 Vendor copies are pinned to merged RebSync 34fcd146. Transfer, raw placement
 and receipt schemas are included for interoperability, not claims that the
 browser implements durable placement or authenticated transfer.
+
+## Rebuild and run
+
+From the repository root or extracted builder-source-capsule.zip:
+
+```sh
+npm ci --prefix preservation-atlas/source-capsule --omit=optional --ignore-scripts
+# Initial alpha only: generate the lock if it is absent in the repository.
+# The built source capsule includes its resolved lock.
+npm ci --prefix artifact-builder --ignore-scripts
+npm run build --prefix artifact-builder
+python3 -m http.server 8080 --directory artifact-builder/dist
+```
+
+Open http://localhost:8080/ . The browser does not need Node. The builder
+includes the libraries in its bundle; it can work offline after its scoped
+service worker installs. The embedded example is an inert ZIP blob.
+See [provenance policy](docs/provenance.md) for evidence files and limitations.

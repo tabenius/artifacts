@@ -1,7 +1,6 @@
 import {readFile,readdir,writeFile,mkdir,copyFile} from 'node:fs/promises';
 import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {writeZip} from '../src/zip.js';
 import {sha256,utf8} from '../src/vfs.js';
@@ -14,6 +13,12 @@ await mkdir(out,{recursive:true});await mkdir(deliverables,{recursive:true});
 const capsule=join(repo,'preservation-atlas/source-capsule');
 const source=new Map();for(const name of Object.keys(trusted.source))source.set(name,new Uint8Array(await readFile(join(capsule,name))));
 const capsuleZip=await writeZip(source);
+const builderSource=new Map();
+for(const item of trusted.builderInputs){const bytes=new Uint8Array(await readFile(join(repo,item.path)));if(await sha256(bytes)!==item.sha256)throw Error('builder input changed: '+item.path);builderSource.set(item.path,bytes);}
+builderSource.set('builder-source-capsule.json',json({schema:'ragbaz.builder-source-capsule/1',source_identity_sha256:trusted.builderSourceDigest,inputs:trusted.builderInputs,build:'npm ci --prefix preservation-atlas/source-capsule --omit=optional --ignore-scripts; npm ci --prefix artifact-builder --ignore-scripts; npm run build --prefix artifact-builder',scope:'source and resolved build inputs; excludes Node/npm/OS and offline package cache'}));
+const builderSourceZip=await writeZip(builderSource);
+await writeFile(join(deliverables,'builder-source-capsule.zip'),builderSourceZip);
+await writeFile(join(deliverables,'builder-source-capsule.intoto.json'),json({_type:'https://in-toto.io/Statement/v1',subject:[{name:'builder-source-capsule.zip',digest:{sha256:await sha256(builderSourceZip)}}],predicateType:'https://ragbaz.cc/contracts/builder-source-observation/v1',predicate:{trust:'unsigned-self-observation',builder_source_sha256:trusted.builderSourceDigest}}));
 await writeFile(join(deliverables,'atlas-source-capsule.zip'),capsuleZip);
 const html=(await readFile(join(root,'web/index.html'),'utf8')).replace('__CAPSULE__',Buffer.from(capsuleZip).toString('base64'));
 const bundle=await build({entryPoints:[join(root,'src/app.js')],bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,metafile:true,minify:true,legalComments:'eof',nodePaths:[join(root,'node_modules')],absWorkingDir:root,outfile:'builder.js'});
@@ -33,7 +38,7 @@ const manifest={schema:'ragbaz.artifact-package/1',artifactType:'application/vnd
 const manifestBytes=json(manifest),manifestDigest=await sha256(manifestBytes);
 const sbom={bomFormat:'CycloneDX',specVersion:'1.6',version:1,metadata:{component:{type:'application',name:'RAGBAZ Artifact Builder',version:'0.1.0','bom-ref':'builder'},properties:[{name:'ragbaz:inventory-scope',value:'esbuild included package inputs and distributed payload files'}]},components:[...components,...payload.map(p=>({type:'file',name:p.name,'bom-ref':'file:'+p.name,hashes:[{alg:'SHA-256',content:p.digest.slice(7)}]}))]};
 const sbomBytes=json(sbom);
-const statement={_type:'https://in-toto.io/Statement/v1',subject:[{name:'META-INF/package.json',digest:{sha256:manifestDigest}}],predicateType:'https://ragbaz.cc/contracts/artifact-build-observation/v1',predicate:{schema:'ragbaz.artifact-build-observation/1',trust:'unsigned-self-observation',builder_source_sha256:trusted.builderSourceDigest,inputs:trusted.builderInputs,installed_profile_sha256:trusted.profileDigest,embedded_capsule_sha256:await sha256(capsuleZip),build_dependencies:trusted.dependencies,toolchain:{node:process.version},bundled_packages:[...included].sort(),sbom:{sha256:await sha256(sbomBytes)},outputs:payload,claims:[{kind:'inferred',text:'Cross-platform runtime behavior requires separate tests.'}]}};
+const statement={_type:'https://in-toto.io/Statement/v1',subject:[{name:'META-INF/package.json',digest:{sha256:manifestDigest}}],predicateType:'https://ragbaz.cc/contracts/artifact-build-observation/v1',predicate:{schema:'ragbaz.artifact-build-observation/1',trust:'unsigned-self-observation',builder_source_sha256:trusted.builderSourceDigest,inputs:trusted.builderInputs,installed_profile_sha256:trusted.profileDigest,embedded_capsule_sha256:await sha256(capsuleZip),builder_source_capsule_sha256:await sha256(builderSourceZip),build_dependencies:trusted.dependencies,toolchain:{node:process.version},bundled_packages:[...included].sort(),sbom:{sha256:await sha256(sbomBytes)},outputs:payload,claims:[{kind:'inferred',text:'Cross-platform runtime behavior requires separate tests.'}]}};
 const provBytes=json(statement);files.set('META-INF/package.json',manifestBytes);files.set('META-INF/sbom.cdx.json',sbomBytes);files.set('META-INF/provenance.intoto.json',provBytes);
 for(const [name,bytes] of files){await mkdir(dirname(join(out,name)),{recursive:true});await writeFile(join(out,name),bytes);}
 const zip=await writeZip(files);await writeFile(join(deliverables,'builder.zip'),zip);

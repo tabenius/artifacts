@@ -40,3 +40,5 @@ Git bundle preserves refs and objects, not arbitrary working-tree files,
 and requires explicit snapshot/tree selection. An APK requires Android's
 binary manifest, DEX/native resources, platform signing and validation.
 Use Android build tools for a real wrapper; do not rename a ZIP as APK.
+
+The builder source capsule is separately packaged from the exact declared build inputs. Its manifest records each file's classification, size and digest; no Git metadata is necessary to rebuild it. The detached statement identifies the source ZIP, and the builder provenance references that ZIP digest. It does not contain Node/npm binaries or the OS.

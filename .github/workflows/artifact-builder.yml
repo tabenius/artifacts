@@ -12,8 +12,6 @@ jobs:
   qualify:
     runs-on: ubuntu-24.04
     env:
-      ARTIFACT_OUTPUT: ${{ runner.temp }}/artifact-releases
-      BUILDER_OUTPUT: ${{ runner.temp }}/builder-web
       TZ: UTC
     steps:
       - uses: actions/checkout@v5
@@ -22,6 +20,10 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+      - name: Set output directories
+        run: |
+          echo "ARTIFACT_OUTPUT=$RUNNER_TEMP/artifact-releases" >> "$GITHUB_ENV"
+          echo "BUILDER_OUTPUT=$RUNNER_TEMP/builder-web" >> "$GITHUB_ENV"
       - name: Install minimal capsule dependencies and verify native rebuild
         run: |
           set -eu
