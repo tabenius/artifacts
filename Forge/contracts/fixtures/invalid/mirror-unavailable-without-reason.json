@@ -1,0 +1,16 @@
+{
+  "schema": "ragbaz.forge.mirror-observation/1",
+  "source": {
+    "forge": "github",
+    "owner": "tabenius",
+    "name": "TextSecure"
+  },
+  "destination": {
+    "forge": "fleet-forge",
+    "owner": "mirrors",
+    "name": "TextSecure"
+  },
+  "mode": "pull-mirror",
+  "availability": "unavailable",
+  "observed_at": "2026-12-01T20:10:00Z"
+}

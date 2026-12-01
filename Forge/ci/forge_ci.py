@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Choose where CI runs (GitHub, the local forge, or both), dispatch local runs
+and observe runs on either forge. Every document printed conforms to
+../contracts/forge-ci.v1.schema.json. Standard library only.
+
+  forge_ci.py placement get OWNER/NAME
+  forge_ci.py placement set OWNER/NAME github|local|both
+  forge_ci.py dispatch OWNER/NAME [--workflow ci.yml] [--branch main]
+  forge_ci.py observe OWNER/NAME [--workflow ci.yml] [--commit SHA]
+
+The placement is stored as the RAGBAZ_CI Actions variable on both forges, so
+one workflow file gates its jobs the same way everywhere (see README).
+Credentials come from each endpoint's credential_ref and never appear in output.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+VARIABLE = "RAGBAZ_CI"
+TARGETS = ("github", "local", "both")
+# GitHub owner -> owner of its mirrors on the local forge.
+MIRROR_OWNERS = json.loads(os.environ.get("RAGBAZ_MIRROR_OWNERS",
+    '{"tabenius": "mirrors", "RAGBAZ": "RAGBAZ", "RAGBAZ-Social-Governance-AI": "RAGBAZ-Social-Governance-AI"}'))
+STATUS = {  # provider status -> contract run_status
+    "queued": "queued", "waiting": "waiting", "pending": "pending", "requested": "requested",
+    "in_progress": "in_progress", "running": "in_progress", "blocked": "waiting",
+    "completed": "completed", "success": "completed", "failure": "completed", "cancelled": "completed",
+    "skipped": "completed",
+}
+CONCLUSION = {
+    "success": "passed", "failure": "failed", "cancelled": "cancelled", "skipped": "skipped",
+    "neutral": "neutral", "action_required": "action_required", "stale": "stale",
+    "timed_out": "timed_out", "startup_failure": "startup_failure",
+}
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def endpoints():
+    return {e["id"]: e for e in json.loads(Path(os.environ.get("RAGBAZ_FORGE_ENDPOINTS", HERE / "endpoints.json")).read_text())}
+
+
+class Forge:
+    """A thin client for one endpoint. Raises Unavailable for transport or access failures."""
+
+    class Unavailable(Exception):
+        pass
+
+    def __init__(self, endpoint):
+        self.endpoint = endpoint
+        self.github = endpoint["dialect"] == "github"
+        self._token = None
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}) if not self.github else urllib.request.ProxyHandler())
+
+    def token(self):
+        if self._token is None:
+            kind, _, where = self.endpoint.get("credential_ref", "").partition(":")
+            if kind == "gh-cli":
+                self._token = subprocess.check_output(["gh", "auth", "token", "--hostname", where], text=True).strip()
+            elif kind == "file":
+                self._token = Path(os.path.expanduser(where)).read_text().strip()
+            elif kind == "env":
+                self._token = os.environ[where]
+            else:
+                raise self.Unavailable(f"no usable credential_ref for {self.endpoint['id']}")
+        return self._token
+
+    def call(self, method, path, body=None, ok_missing=False):
+        request = urllib.request.Request(
+            self.endpoint["api_url"].rstrip("/") + "/" + path.lstrip("/"), method=method,
+            data=None if body is None else json.dumps(body).encode(),
+            headers={"Authorization": ("Bearer " if self.github else "token ") + self.token(),
+                     "Accept": "application/vnd.github+json" if self.github else "application/json",
+                     "Content-Type": "application/json", "User-Agent": "ragbaz-forge-ci/1"})
+        try:
+            with self.opener.open(request, timeout=60) as response:
+                raw = response.read()
+                return json.loads(raw) if raw else {}
+        except urllib.error.HTTPError as error:
+            if ok_missing and error.code == 404:
+                return None
+            raise self.Unavailable(f"{method} {path}: HTTP {error.code}") from None
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            raise self.Unavailable(f"{method} {path}: {type(error).__name__}") from None
+
+    def variable(self, owner, name):
+        value = self.call("GET", f"repos/{owner}/{name}/actions/variables/{VARIABLE}", ok_missing=True)
+        return None if value is None else value.get("value", value.get("data"))
+
+    def set_variable(self, owner, name, value):
+        path = f"repos/{owner}/{name}/actions/variables"
+        if self.github:
+            if self.variable(owner, name) is None:
+                self.call("POST", path, {"name": VARIABLE, "value": value})
+            else:
+                self.call("PATCH", f"{path}/{VARIABLE}", {"name": VARIABLE, "value": value})
+        else:
+            method = "POST" if self.variable(owner, name) is None else "PUT"
+            self.call(method, f"{path}/{VARIABLE}", {"value": value, **({} if method == "POST" else {"name": VARIABLE})})
+
+
+def split(full):
+    owner, _, name = full.partition("/")
+    if not owner or not name:
+        sys.exit("forge_ci: use OWNER/NAME")
+    return owner, name
+
+
+def mirror_of(owner, name):
+    if owner not in MIRROR_OWNERS:
+        sys.exit(f"forge_ci: no local mirror owner configured for {owner}")
+    return {"forge": "fleet-forge", "owner": MIRROR_OWNERS[owner], "name": name}
+
+
+def placement_doc(owner, name, target):
+    doc = {"schema": "ragbaz.ci.placement/1", "repository": {"forge": "github", "owner": owner, "name": name},
+           "target": target, "updated_at": now(), "set_by": "forge_ci"}
+    if target != "github":
+        doc["local"] = mirror_of(owner, name)
+    return doc
+
+
+def placement(args):
+    owner, name = split(args.repository)
+    forges = endpoints()
+    github, local = Forge(forges["github"]), Forge(forges["fleet-forge"])
+    if args.action == "get":
+        target = github.variable(owner, name) or "github"
+        if target not in TARGETS:
+            sys.exit(f"forge_ci: {VARIABLE}={target!r} on GitHub is not one of {TARGETS}")
+        return placement_doc(owner, name, target)
+    target = args.target
+    mirror = mirror_of(owner, name)
+    if local.call("GET", f"repos/{mirror['owner']}/{name}", ok_missing=True) is None:
+        sys.exit(f"forge_ci: no local mirror {mirror['owner']}/{name}; mirror it first")
+    # Local first: a failed local write must not leave GitHub saying "local".
+    local.set_variable(mirror["owner"], name, target)
+    if target != "github":
+        local.call("PATCH", f"repos/{mirror['owner']}/{name}", {"has_actions": True})
+    github.set_variable(owner, name, target)
+    return placement_doc(owner, name, target)
+
+
+def dispatch(args):
+    owner, name = split(args.repository)
+    forges = endpoints()
+    github, local = Forge(forges["github"]), Forge(forges["fleet-forge"])
+    target = github.variable(owner, name) or "github"
+    if target == "github":
+        sys.exit(f"forge_ci: placement of {owner}/{name} is github; set local or both first")
+    mirror = mirror_of(owner, name)
+    want = github.call("GET", f"repos/{owner}/{name}/branches/{args.branch}")["commit"]["sha"]
+    info = local.call("GET", f"repos/{mirror['owner']}/{name}")
+    deadline = time.monotonic() + args.sync_timeout
+    while True:
+        have = local.call("GET", f"repos/{mirror['owner']}/{name}/branches/{args.branch}")["commit"]["id"]
+        if have == want:
+            break
+        if not info.get("mirror"):
+            sys.exit(f"forge_ci: host-pushed mirror is at {have[:12]}, GitHub at {want[:12]}; run the mirror sync first")
+        if time.monotonic() > deadline:
+            sys.exit(f"forge_ci: mirror did not reach {want[:12]} within {args.sync_timeout}s")
+        local.call("POST", f"repos/{mirror['owner']}/{name}/mirror-sync")
+        time.sleep(5)
+    local.call("POST", f"repos/{mirror['owner']}/{name}/actions/workflows/{args.workflow}/dispatches",
+               {"ref": args.branch, "inputs": {}})
+    return {"schema": "ragbaz.ci.dispatch/1", "dispatch_id": str(uuid.uuid4()), "repository": mirror,
+            "workflow": args.workflow, "ref": f"refs/heads/{args.branch}", "commit": want, "inputs": {},
+            "reason": "manual", "requested_at": now(), "requested_by": "forge_ci"}
+
+
+def observe_one(forge, repository, workflow, commit):
+    doc = {"schema": "ragbaz.ci.run-observation/1", "repository": repository, "workflow": workflow, "observed_at": now()}
+    if commit:
+        doc["commit"] = commit
+    if not forge.endpoint["capabilities"]["workflow_runs"]:
+        return {**doc, "availability": "unsupported", "reason": "forge has no workflow runs"}
+    owner, name = repository["owner"], repository["name"]
+    try:
+        if forge.github:
+            query = urllib.parse.urlencode({k: v for k, v in {"head_sha": commit, "per_page": 30}.items() if v})
+            runs = forge.call("GET", f"repos/{owner}/{name}/actions/workflows/{workflow}/runs?{query}", ok_missing=True)
+            runs = [] if runs is None else runs.get("workflow_runs", [])
+        else:
+            runs = forge.call("GET", f"repos/{owner}/{name}/actions/runs?limit=30", ok_missing=True)
+            runs = [] if runs is None else (runs.get("workflow_runs") or runs.get("entries") or [])
+            runs = [r for r in runs if (r.get("workflow_id") or r.get("path") or "").split("@")[0].endswith(workflow)
+                    and (not commit or r.get("head_sha", r.get("commit_sha")) == commit)]
+    except Forge.Unavailable as error:
+        return {**doc, "availability": "unavailable", "reason": str(error)}
+    if not runs:
+        return {**doc, "availability": "missing", "reason": "no run of this workflow" + (" for this commit" if commit else "")}
+    raw = max(runs, key=lambda r: int(r.get("id", 0)))
+    status = STATUS.get(raw.get("status", ""), "unknown")
+    run = {"id": str(raw["id"]), "status": status, "commit": raw.get("head_sha", raw.get("commit_sha"))}
+    if status == "completed":
+        conclusion = raw.get("conclusion") or (raw.get("status") if raw.get("status") in CONCLUSION else None)
+        run["conclusion"] = CONCLUSION.get(conclusion or "", "unknown")
+    for key, field in (("event", "event"), ("web_url", "html_url"), ("started_at", "run_started_at"), ("completed_at", "updated_at")):
+        value = raw.get(field) or (raw.get("started") if key == "started_at" else None)
+        if value and key in ("started_at", "completed_at"):
+            if key == "completed_at" and status != "completed":
+                continue
+            value = datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if value:
+            run[key] = value
+    return {**doc, "commit": run["commit"], "availability": "available", "run": run}
+
+
+def observe(args):
+    owner, name = split(args.repository)
+    forges = endpoints()
+    out = [observe_one(Forge(forges["github"]), {"forge": "github", "owner": owner, "name": name}, args.workflow, args.commit)]
+    if owner in MIRROR_OWNERS:
+        out.append(observe_one(Forge(forges["fleet-forge"]), mirror_of(owner, name), args.workflow, args.commit))
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("placement")
+    p.add_argument("action", choices=["get", "set"])
+    p.add_argument("repository")
+    p.add_argument("target", nargs="?", choices=TARGETS)
+    d = sub.add_parser("dispatch")
+    d.add_argument("repository")
+    d.add_argument("--workflow", default="ci.yml")
+    d.add_argument("--branch", default="main")
+    d.add_argument("--sync-timeout", type=int, default=600)
+    o = sub.add_parser("observe")
+    o.add_argument("repository")
+    o.add_argument("--workflow", default="ci.yml")
+    o.add_argument("--commit")
+    args = parser.parse_args()
+    if args.command == "placement" and args.action == "set" and not args.target:
+        parser.error("placement set needs a target")
+    try:
+        result = {"placement": placement, "dispatch": dispatch, "observe": observe}[args.command](args)
+    except Forge.Unavailable as error:
+        sys.exit(f"forge_ci: forge unavailable: {error}")
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()

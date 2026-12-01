@@ -1,0 +1,11 @@
+{
+  "schema": "ragbaz.ci.placement/1",
+  "repository": {
+    "forge": "github",
+    "owner": "tabenius",
+    "name": "ragbaz-unit-core"
+  },
+  "target": "local",
+  "updated_at": "2026-12-01T20:00:00Z",
+  "set_by": "forge-ci"
+}

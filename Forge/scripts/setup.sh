@@ -7,6 +7,19 @@ engine=${FORGE_ENGINE:-$(command -v docker >/dev/null && echo docker || echo pod
 forgejo=codeberg.org/forgejo/forgejo:17.0.2-rootless@sha256:39362ab93a94c0c9b8b330d2a877ddbb3f02fa8c0cba1b8d686d437b39f36a04
 umask 077
 mkdir -p secrets
+if [ ! -e secrets/rustfs.env ]; then
+  tmp=$(mktemp secrets/.rustfs.XXXXXX)
+  trap 'rm -f "$tmp"' EXIT
+  access_key=$(openssl rand -hex 12)
+  secret_key=$(openssl rand -hex 32)
+  printf 'RUSTFS_ACCESS_KEY=%s\nRUSTFS_SECRET_KEY=%s\n' "$access_key" "$secret_key" > "$tmp"
+  ln "$tmp" secrets/rustfs.env || test -s secrets/rustfs.env
+fi
+# Job-side S3 settings for ci_outputs (RustFS credentials; trusted repositories only).
+if [ ! -s secrets/runner-s3.env ] && [ -s secrets/rustfs.env ]; then
+  . ./secrets/rustfs.env
+  printf 'RAGBAZ_S3_ACCESS_KEY_ID=%s\nRAGBAZ_S3_SECRET_ACCESS_KEY=%s\n' "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY" > secrets/runner-s3.env
+fi
 gen() { [ -s "secrets/$1" ] || "$engine" run --rm "$forgejo" forgejo generate secret "$2" > "secrets/$1"; }
 gen forgejo-secret-key SECRET_KEY
 gen forgejo-internal-token INTERNAL_TOKEN

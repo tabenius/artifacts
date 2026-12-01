@@ -1,0 +1,29 @@
+{
+  "schema": "ragbaz.ci.outputs/1",
+  "repository": {
+    "forge": "fleet-forge",
+    "owner": "mirrors",
+    "name": "ragbaz-unit-core"
+  },
+  "run_id": "17",
+  "job": "native",
+  "commit": "04f0894258dc613010591ada8ef8119af5c113ef",
+  "workflow": "ci.yml",
+  "bucket": "ci-outputs",
+  "prefix": "fleet-forge/mirrors/ragbaz-unit-core/17/",
+  "objects": [
+    {
+      "key": "components/null-host.wasm",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 12345,
+      "media_type": "application/wasm"
+    },
+    {
+      "key": "provenance.slsa.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "size": 900
+    }
+  ],
+  "provenance": "provenance.slsa.json",
+  "created_at": "2026-12-01T20:04:39Z"
+}

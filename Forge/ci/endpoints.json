@@ -1,0 +1,10 @@
+[
+  {"schema": "ragbaz.forge.endpoint/1", "id": "github", "dialect": "github",
+   "web_url": "https://github.com", "api_url": "https://api.github.com",
+   "capabilities": {"workflow_runs": true, "workflow_dispatch": true, "variables": true, "pull_mirrors": false, "oci_registry": true},
+   "credential_ref": "gh-cli:github.com"},
+  {"schema": "ragbaz.forge.endpoint/1", "id": "fleet-forge", "dialect": "forgejo",
+   "web_url": "http://127.0.0.1:3300", "api_url": "http://127.0.0.1:3300/api/v1",
+   "capabilities": {"workflow_runs": true, "workflow_dispatch": true, "variables": true, "pull_mirrors": true, "oci_registry": true},
+   "credential_ref": "file:~/.local/state/github-forgejo/write-token"}
+]

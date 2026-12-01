@@ -1,0 +1,18 @@
+{
+  "schema": "ragbaz.ci.run-observation/1",
+  "repository": {
+    "forge": "fleet-forge",
+    "owner": "mirrors",
+    "name": "ragbaz-unit-core"
+  },
+  "workflow": "ci.yml",
+  "commit": "04f0894258dc613010591ada8ef8119af5c113ef",
+  "availability": "available",
+  "run": {
+    "id": "1",
+    "status": "completed",
+    "conclusion": "success",
+    "commit": "04f0894258dc613010591ada8ef8119af5c113ef"
+  },
+  "observed_at": "2026-12-01T20:05:00Z"
+}

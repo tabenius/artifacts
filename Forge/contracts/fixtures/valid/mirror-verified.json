@@ -1,0 +1,25 @@
+{
+  "schema": "ragbaz.forge.mirror-observation/1",
+  "source": {
+    "forge": "github",
+    "owner": "tabenius",
+    "name": "ragbaz-unit-core"
+  },
+  "destination": {
+    "forge": "fleet-forge",
+    "owner": "mirrors",
+    "name": "ragbaz-unit-core"
+  },
+  "mode": "pull-mirror",
+  "availability": "available",
+  "verified": true,
+  "refs_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ref_count": 3,
+  "bundle": {
+    "uri": "s3://forge-evidence/mirrors/ragbaz-unit-core/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bundle",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 4096,
+    "restored": true
+  },
+  "observed_at": "2026-12-01T20:10:00Z"
+}

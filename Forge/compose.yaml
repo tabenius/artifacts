@@ -1,9 +1,10 @@
 # ragbaz forge: Forgejo (git, issues, packages, Actions, ForgeFed federation),
-# forgejo-runner on ragbaz-akka, and Zot (OCI registry and pull-through mirror).
+# forgejo-runner on ragbaz-akka, Zot (OCI registry and pull-through mirror),
+# and RustFS (S3-compatible object store for repository evidence bundles).
 #
-#   scripts/setup.sh            # once: secrets, .env, Zot credentials
+#   scripts/setup.sh            # once: secrets, .env, Zot and RustFS credentials
 #   docker compose up -d        # or: podman compose up -d
-#   scripts/smoke.sh            # admin, runner online, a workflow run, Zot pull
+#   scripts/smoke.sh            # admin, runner, workflow and Zot probes
 #
 # Every image is digest-pinned. Ports bind to FORGE_BIND (loopback by default):
 # publish through the fleet's reverse proxy or mesh, not directly.
@@ -52,6 +53,9 @@ services:
       # public HTTPS ROOT_URL that other instances can reach.
       FORGEJO__federation__ENABLED: ${FORGE_FEDERATION:-true}
       FORGEJO__migrations__ALLOWED_DOMAINS: github.com,*.github.com,codeberg.org,code.forgejo.org
+      # Large repositories (multi-GB forks) need more than the 10-minute default.
+      FORGEJO__git_0X2E_timeout__MIGRATE: ${FORGE_GIT_TIMEOUT:-3600}
+      FORGEJO__git_0X2E_timeout__MIRROR: ${FORGE_GIT_TIMEOUT:-3600}
       FORGEJO__mailer__ENABLED: "false"
       FORGEJO__cron__ENABLED: "true"
       FORGEJO__log__LEVEL: Info
@@ -93,7 +97,8 @@ services:
     <<: *hardening
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     build:
-      context: runner
+      context: .
+      dockerfile: runner/Dockerfile
       args:
         AKKA_IMAGE: ${AKKA_IMAGE:-ghcr.io/tabenius/ragbaz-akka:core}
     image: ragbaz-forge-runner:local
@@ -104,6 +109,11 @@ services:
       RUNNER_NAME: fleet-akka
       RUNNER_CAPACITY: ${RUNNER_CAPACITY:-1}
       RUNNER_REREGISTER: ${RUNNER_REREGISTER:-0}
+      # Job outputs go to RustFS (ragbaz-ci-outputs DIR inside a job).
+      RAGBAZ_S3_ENDPOINT: http://rustfs:9000
+      RAGBAZ_CI_OUTPUTS_BUCKET: ${CI_OUTPUTS_BUCKET:-ci-outputs}
+      RAGBAZ_FORGE_ID: fleet-forge
+    env_file: ./secrets/runner-s3.env
     secrets: [runner_secret]
     volumes:
       - runner-state:/var/lib/forgejo-runner
@@ -126,6 +136,23 @@ services:
       - dind-data:/var/lib/docker
     networks: [forge]
 
+  rustfs:
+    <<: *hardening
+    image: docker.io/rustfs/rustfs:1.0.7-glibc@sha256:a5d5067b6461a2b027df02984cd939947b154ad58ca3e05d5f141193c81a53de
+    env_file: ./secrets/rustfs.env
+    environment:
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes:
+      - rustfs-data:/data
+    ports:
+      - 127.0.0.1:${RUSTFS_PORT:-9000}:9000
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [forge]
+
   zot:
     <<: *hardening
     image: ghcr.io/project-zot/zot-linux-amd64:v2.1.23@sha256:b68f727fe35c1eb45b2ae91519dfb0e33192d69b5104882c3e7809b7146c4a02
@@ -146,6 +173,7 @@ secrets:
   runner_secret: {file: ./secrets/runner-secret}
 
 volumes:
+  rustfs-data:
   forgejo-data:
   runner-state:
   runner-cache:

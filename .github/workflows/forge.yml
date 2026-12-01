@@ -17,9 +17,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: for f in scripts/*.sh runner/entrypoint.sh; do bash -n "$f"; done
       - run: python3 -m json.tool zot/config.json > /dev/null
+      - run: python3 -m py_compile ci/forge_ci.py ci/ci_outputs.py mirror/mirror.py
+      - name: Contracts and fixtures
+        run: |
+          python3 -m pip install --quiet 'jsonschema==4.26.0'
+          python3 -m unittest discover -s contracts -p 'test_*.py'
       - name: Compose file resolves with placeholder secrets
         run: |
-          mkdir -p secrets && for f in forgejo-secret-key forgejo-internal-token forgejo-jwt-secret runner-secret zot-htpasswd; do echo x > "secrets/$f"; done
+          mkdir -p secrets && for f in forgejo-secret-key forgejo-internal-token forgejo-jwt-secret runner-secret zot-htpasswd rustfs.env runner-s3.env; do echo x > "secrets/$f"; done
           cp .env.example .env
           docker compose config --quiet
           docker compose --profile dind config --quiet

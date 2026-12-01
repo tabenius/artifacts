@@ -12,6 +12,100 @@ docker compose up -d             # podman compose works the same
 scripts/smoke.sh                 # proves every part, see "Verification"
 ```
 
+## Repository mirrors and evidence bundles
+
+For a GitHub source, use Forgejo's **New migration** under the `mirrors`
+account. Select **mirror**, set the destination private, and set the refresh
+interval (8 hours on the fleet instance). GitHub remains authoritative.
+
+RustFS serves the S3 API on host loopback (`RUSTFS_PORT`, default `9000`).
+`scripts/setup.sh` generates its credentials in `secrets/rustfs.env`;
+the data persists in the `rustfs-data` volume. From this directory, create
+the evidence bucket once after the service is ready:
+
+```sh
+(
+  . ./.env
+  . ./secrets/rustfs.env
+  unset AWS_SESSION_TOKEN
+  AWS_ACCESS_KEY_ID="$RUSTFS_ACCESS_KEY" AWS_SECRET_ACCESS_KEY="$RUSTFS_SECRET_KEY" \
+    aws --region us-east-1 --endpoint-url "http://127.0.0.1:${RUSTFS_PORT:-9000}" \
+    s3api create-bucket --bucket forge-evidence
+)
+scripts/archive-mirror.sh nostoi
+```
+
+Archives are manual snapshots of the mirror's Git branches and tags. Each
+successful run prints the content-addressed S3 URI and restored HEAD after
+downloading the bundle, comparing its bytes and running `git fsck` on a fresh
+clone. LFS objects, issues and release attachments are outside the bundle.
+The host AWS CLI is the interim transport; rbq is the intended uploader.
+The mirror and bucket share this host, so this is not an off-host backup.
+
+## CI on GitHub, locally, or both
+
+Each repository's CI placement is one value, `RAGBAZ_CI` = `github`
+(default), `local` or `both`, stored as an Actions variable on GitHub and on
+its local mirror. Workflows gate their jobs with the same expression on both
+forges:
+
+```yaml
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    if: >-
+      ${{ (github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local') ||
+          (github.server_url != 'https://github.com' && (vars.RAGBAZ_CI == 'local' || vars.RAGBAZ_CI == 'both')) }}
+    runs-on: ubuntu-latest        # on the local forge: ragbaz-akka
+```
+
+```sh
+ci/forge_ci.py placement set tabenius/ragbaz-unit-core both   # writes both forges
+ci/forge_ci.py dispatch tabenius/ragbaz-unit-core              # syncs the mirror, then dispatches
+ci/forge_ci.py observe tabenius/ragbaz-unit-core               # one observation per forge
+```
+
+Mirror syncs do not trigger Actions, so local runs are dispatched explicitly
+(`workflow_dispatch`) after the mirror reaches GitHub's commit. Placement is
+written to the local mirror first, so a failure never leaves GitHub saying
+`local` while the mirror cannot run.
+
+**Outputs in RustFS.** In a local job, `ragbaz-ci-outputs DIR` (in the runner
+image) stores every file under
+`s3://ci-outputs/fleet-forge/OWNER/REPO/RUN/JOB/`, checks each object's ETag
+against its bytes, and writes a `ragbaz.ci.outputs/1` manifest
+(`outputs.json`) last. On GitHub the command is absent and the step does
+nothing; use `actions/upload-artifact` there. Jobs receive the RustFS
+credentials through the runner, so local CI is for the fleet's own, trusted
+repositories (see "Isolation").
+
+## Mirrors and evidence
+
+`mirror/mirror.py` mirrors GitHub owners (`tabenius` into `mirrors/`,
+organisations into same-named private Forgejo organisations): public sources
+as Forgejo pull mirrors, private ones host-pushed with per-ref leases from a
+state directory holding the tokens, credential helper and Git caches
+(`~/.local/state/github-forgejo`). With `--archive`, each mirror is bundled
+from Forgejo's own copy, stored content-addressed in
+`s3://forge-evidence/mirrors/OWNER/NAME/SHA256.bundle`, downloaded again,
+compared byte for byte, cloned and fsck-checked. Every repository leaves a
+`ragbaz.forge.mirror-observation/1` document. `--recreate-empty` replaces
+pull mirrors whose first fetch failed (still empty, never synced).
+
+## Contracts
+
+[`contracts/forge-ci.v1.schema.json`](contracts/forge-ci.v1.schema.json)
+defines the messages exchanged with a forge, ours or GitHub: endpoint,
+CI placement, dispatch, run observation, CI outputs manifest and mirror
+observation. The read side follows WeftMark's forge-port-v0: an observation is
+`available`, `missing`, `unsupported` or `unavailable`, and none of the last
+three is a test result; provider values that cannot be mapped exactly become
+`unknown`; capabilities describe support, not authority; credentials appear
+only as references (`credential_ref`), never as values. Dispatch is the only
+write-side message and is gated by the endpoint's `workflow_dispatch`
+capability. Fixtures under `contracts/fixtures` (valid and invalid) are
+checked by `contracts/test_contracts.py`.
+
 ## Tools and responsibilities
 
 | tool | version | responsibility |
@@ -91,6 +185,9 @@ token; the shared secret keeps registration offline and reproducible, and the
 move is a configuration change when Forgejo drops it.
 
 ### Isolation
+
+Local jobs hold RustFS credentials for outputs; a dedicated, bucket-scoped
+RustFS user should replace the root key before untrusted code runs here.
 
 Host-executor jobs share the runner container and its caches: use it for
 trusted repositories (the fleet's own). For untrusted code, use ephemeral

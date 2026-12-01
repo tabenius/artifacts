@@ -1,0 +1,17 @@
+{
+  "schema": "ragbaz.ci.run-observation/1",
+  "repository": {
+    "forge": "github",
+    "owner": "tabenius",
+    "name": "ragbaz-unit-core"
+  },
+  "workflow": "ci.yml",
+  "availability": "available",
+  "run": {
+    "id": "1",
+    "status": "in_progress",
+    "conclusion": "failed",
+    "commit": "04f0894258dc613010591ada8ef8119af5c113ef"
+  },
+  "observed_at": "2026-12-01T20:02:00Z"
+}

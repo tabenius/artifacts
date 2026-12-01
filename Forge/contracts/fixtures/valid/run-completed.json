@@ -1,0 +1,23 @@
+{
+  "schema": "ragbaz.ci.run-observation/1",
+  "repository": {
+    "forge": "fleet-forge",
+    "owner": "mirrors",
+    "name": "ragbaz-unit-core"
+  },
+  "workflow": "ci.yml",
+  "commit": "04f0894258dc613010591ada8ef8119af5c113ef",
+  "availability": "available",
+  "run": {
+    "id": "17",
+    "status": "completed",
+    "conclusion": "passed",
+    "commit": "04f0894258dc613010591ada8ef8119af5c113ef",
+    "event": "workflow_dispatch",
+    "web_url": "http://127.0.0.1:3300/mirrors/ragbaz-unit-core/actions/runs/17",
+    "started_at": "2026-12-01T20:01:05Z",
+    "completed_at": "2026-12-01T20:04:40Z",
+    "outputs": "s3://ci-outputs/fleet-forge/mirrors/ragbaz-unit-core/17/outputs.json"
+  },
+  "observed_at": "2026-12-01T20:05:00Z"
+}

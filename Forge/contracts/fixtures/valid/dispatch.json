@@ -1,0 +1,16 @@
+{
+  "schema": "ragbaz.ci.dispatch/1",
+  "dispatch_id": "6f1c9a52-3c1e-4c43-9a7e-1d2f3b4c5d6e",
+  "repository": {
+    "forge": "fleet-forge",
+    "owner": "mirrors",
+    "name": "ragbaz-unit-core"
+  },
+  "workflow": "ci.yml",
+  "ref": "refs/heads/main",
+  "commit": "04f0894258dc613010591ada8ef8119af5c113ef",
+  "inputs": {},
+  "reason": "mirror-sync",
+  "requested_at": "2026-12-01T20:01:00Z",
+  "requested_by": "forge-ci"
+}
