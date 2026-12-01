@@ -1,9 +1,9 @@
 {
   "schema": "ragbaz.fleet-widget-source/v1",
   "repository": "tabenius/ragbaz-common",
-  "commit": "f784aa46cbb1616463a731475cc0d0288dbd21ac",
+  "commit": "ae61f1ed745b5892660249f6658f7bada9c9c161",
   "files": {
-    "fleet-observations.js": "84131bcc5ff0b0367d21c448ff8d83e81a843c21",
+    "fleet-observations.js": "52277aa23f3904c3cf7109bbb337ce0b42e1686e",
     "fleet-widget.js": "3fc4229e74234242fa8ee3d7783cf3b201136806",
     "fleet-widget.css": "00dcb018281567a2d77b33f2d00a8b4638eb94a9",
     "fleet-file-picker.js": "d22f25148203e3fddef5d383ae6ad34ddde65632",
