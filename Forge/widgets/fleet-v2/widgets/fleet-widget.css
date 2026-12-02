@@ -1,0 +1,9 @@
+.fleet-observations{font:inherit;color:inherit;max-width:100%;overflow-wrap:anywhere}
+.fleet-observations input{font:inherit;max-width:100%;box-sizing:border-box;padding:.45rem}
+.fleet-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.75rem}
+.fleet-card{border:1px solid currentColor;border-radius:.5rem;padding:1rem;min-width:0}
+.fleet-card h3{margin:0 0 .4rem;font-size:1.05rem}
+.fleet-card dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:.4rem .8rem;margin:0}
+.fleet-card dt{font-weight:600}.fleet-card dd{margin:0;overflow-wrap:anywhere}
+.fleet-notice,.fleet-state{font-size:.9em}.fleet-observations :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:360px){.fleet-card dl{grid-template-columns:1fr}.fleet-card dd{margin-bottom:.4rem}}
