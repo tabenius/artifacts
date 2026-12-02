@@ -119,6 +119,7 @@ services:
     env_file:
       - ./secrets/runner-s3.env
       - ./secrets/runner-zot.env
+      - ./secrets/runner-read.env
     secrets: [runner_secret]
     volumes:
       - runner-state:/var/lib/forgejo-runner
