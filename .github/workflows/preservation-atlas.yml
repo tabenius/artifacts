@@ -26,6 +26,9 @@ jobs:
           ref: 0ecfa7e34b3a94dc4efd8c4d03f409f73ccb1083
           path: common
           persist-credentials: false
+          # A local job's token is scoped to this repository; read the fleet's
+          # private mirror with the read-only token the runner injects.
+          token: ${{ github.server_url == 'https://github.com' && github.token || env.RAGBAZ_FORGE_READ_TOKEN }}
       - uses: actions/setup-node@v5
         with:
           node-version: '22'

@@ -84,6 +84,18 @@ use `actions/upload-artifact` there. Jobs receive the RustFS credentials and
 the Zot fleet push password through the runner, so local CI is for the fleet's
 own, trusted repositories (see "Isolation").
 
+**Pinned cross-repository checkouts.** A job's token is scoped to the
+repository the workflow runs in, so `actions/checkout` of a second repository
+at a pinned commit (the `ragbaz-common` and `WeftMark` sources) needs a token
+that can read the mirror. `scripts/setup.sh` copies the mirror owner's
+read-only token from the mirror state directory into `secrets/runner-read.env`,
+the runner injects it as `RAGBAZ_FORGE_READ_TOKEN`, and workflows pass it only
+on the local forge:
+
+```yaml
+token: ${{ github.server_url == 'https://github.com' && github.token || env.RAGBAZ_FORGE_READ_TOKEN }}
+```
+
 ## Mirrors and evidence
 
 `mirror/mirror.py` mirrors GitHub owners (`tabenius` into `mirrors/`,
@@ -208,8 +220,9 @@ tools like cosign and ORAS read directly.
 
 - **Jobs run on ragbaz-akka.** The runner image is ragbaz-akka plus the
   pinned runner binary. Jobs use the host executor, so they run inside that
-  container: Rust (native, musl, wasm), Node, uv, Gleam/BEAM, wasm tools, act
-  and Syft are present, with no Docker socket and no privileged container.
+  container: Rust (native, musl, wasm), Node, uv, Gleam/BEAM, wasm tools, act,
+  Syft and headless Chromium are present, with no Docker socket and no
+  privileged container.
 - **GitHub workflows run unchanged.** The runner maps `ubuntu-latest`,
   `ubuntu-24.04`, `ubuntu-22.04` and `self-hosted` onto akka (plus its own
   label `akka`), and `uses:` actions resolve on GitHub

@@ -6,7 +6,7 @@ config=$state/config.yml
 mkdir -p "$state/work" /cache/actcache
 sed "s/^  capacity: .*/  capacity: ${RUNNER_CAPACITY:-1}/" /etc/forgejo-runner/config.yml > "$config"
 # Hand the RustFS settings to jobs (runner.envs); values stay out of the image.
-for name in RAGBAZ_S3_ENDPOINT RAGBAZ_S3_ACCESS_KEY_ID RAGBAZ_S3_SECRET_ACCESS_KEY RAGBAZ_CI_OUTPUTS_BUCKET RAGBAZ_ZOT_URL RAGBAZ_ZOT_USERNAME RAGBAZ_ZOT_PASSWORD RAGBAZ_FORGE_ID FORGE_INTERNAL_URL FORGE_PUBLIC_URL; do
+for name in RAGBAZ_S3_ENDPOINT RAGBAZ_S3_ACCESS_KEY_ID RAGBAZ_S3_SECRET_ACCESS_KEY RAGBAZ_CI_OUTPUTS_BUCKET RAGBAZ_ZOT_URL RAGBAZ_ZOT_USERNAME RAGBAZ_ZOT_PASSWORD RAGBAZ_FORGE_READ_TOKEN RAGBAZ_FORGE_ID FORGE_INTERNAL_URL FORGE_PUBLIC_URL; do
   value=$(printenv "$name" || true)
   [ -n "$value" ] && sed -i "/^  envs:$/a\    $name: \"$value\"" "$config"
 done

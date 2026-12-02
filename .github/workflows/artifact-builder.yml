@@ -75,6 +75,9 @@ jobs:
           ref: ec65e611e645dfedbcc0bcc16a29b9ea24d78c74
           path: .weftmark-ci
           persist-credentials: false
+          # A local job's token is scoped to this repository; read the fleet's
+          # private mirror with the read-only token the runner injects.
+          token: ${{ github.server_url == 'https://github.com' && github.token || env.RAGBAZ_FORGE_READ_TOKEN }}
       - uses: astral-sh/setup-uv@v6
       - name: Install pinned WeftMark and capture command-bound evidence
         run: |

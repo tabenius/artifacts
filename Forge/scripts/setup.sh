@@ -37,6 +37,13 @@ fi
 if [ ! -s secrets/runner-zot.env ] && [ -s secrets/zot-fleet-password ]; then
   printf 'RAGBAZ_ZOT_PASSWORD=%s\n' "$(cat secrets/zot-fleet-password)" > secrets/runner-zot.env
 fi
+# Read-only forge token for jobs that check out a pinned second repository:
+# a job's own token is scoped to its repository, so cross-repository checkouts
+# need the mirror owner's read token (see README "CI on GitHub, locally, or both").
+state=${RAGBAZ_FORGE_STATE:-$HOME/.local/state/github-forgejo}
+if [ ! -s secrets/runner-read.env ] && [ -s "$state/read-token" ]; then
+  printf 'RAGBAZ_FORGE_READ_TOKEN=%s\n' "$(cat "$state/read-token")" > secrets/runner-read.env
+fi
 if [ ! -f .env ]; then
   cp .env.example .env
   echo "wrote .env from .env.example: set FORGE_DOMAIN and FORGE_ROOT_URL for your host"

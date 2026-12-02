@@ -9,6 +9,11 @@ COPY runner/config.yml /etc/forgejo-runner/config.yml
 COPY ci/ci_outputs.py /usr/local/bin/ragbaz-ci-outputs
 COPY ci/oci_outputs.py /usr/local/bin/ragbaz-ci-oci
 RUN chmod 0755 /usr/local/bin/forge-runner-entrypoint /usr/local/bin/ragbaz-ci-outputs /usr/local/bin/ragbaz-ci-oci
+# Chromium for browser qualification tests (artifact-builder's
+# `npm run test:browser` launches /usr/bin/chromium). No GPU, no sandbox.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends chromium fonts-liberation \
+ && rm -rf /var/lib/apt/lists/*
 # A tool cache in the layout of GitHub-hosted runners: actions/setup-node and
 # actions/setup-python find these versions locally and never download (or
 # call GitHub with the job's Forgejo token).
