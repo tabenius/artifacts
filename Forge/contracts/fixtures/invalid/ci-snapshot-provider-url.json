@@ -1,0 +1,33 @@
+{
+  "schema": "ragbaz.ci.snapshot/1",
+  "started_at": "2026-12-01T22:00:00Z",
+  "observed_at": "2026-12-01T22:00:00Z",
+  "pairs": [
+    {
+      "repository": "fixture/repo",
+      "workflow": "ci.yml",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "observations": [
+        {
+          "schema": "ragbaz.ci.run-observation/1",
+          "repository": {
+            "forge": "github",
+            "owner": "fixture",
+            "name": "repo"
+          },
+          "workflow": "ci.yml",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "observed_at": "2026-12-01T22:00:00Z",
+          "availability": "available",
+          "run": {
+            "id": "1",
+            "status": "completed",
+            "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "conclusion": "passed",
+            "web_url": "https://example.invalid"
+          }
+        }
+      ]
+    }
+  ]
+}
