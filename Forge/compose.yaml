@@ -153,6 +153,67 @@ services:
       retries: 12
     networks: [forge]
 
+  # Secrets for deploys: KV, transit signing (cosign key never leaves it), and
+  # login with Forgejo Actions OIDC tokens. Seals on restart: scripts/openbao-unseal.sh
+  openbao:
+    <<: *hardening
+    image: quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9
+    user: "100:1000"
+    entrypoint: ["bao"]
+    command: ["server", "-config=/openbao/config/config.hcl"]
+    environment:
+      BAO_ADDR: http://127.0.0.1:8200
+    volumes:
+      - ./openbao/config.hcl:/openbao/config/config.hcl:ro
+      - openbao-data:/openbao/file
+    ports:
+      - 127.0.0.1:${OPENBAO_PORT:-8200}:8200
+    networks: [forge]
+
+  deploy-runner-register:
+    image: codeberg.org/forgejo/forgejo:17.0.2-rootless@sha256:39362ab93a94c0c9b8b330d2a877ddbb3f02fa8c0cba1b8d686d437b39f36a04
+    user: "1000:1000"
+    restart: "no"
+    depends_on:
+      forgejo: {condition: service_healthy}
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        forgejo forgejo-cli actions register --config /var/lib/gitea/custom/conf/app.ini --work-path /var/lib/gitea
+        --name fleet-deploy --secret-file /run/secrets/deploy_runner_secret --keep-labels
+    secrets: [deploy_runner_secret]
+    volumes:
+      - forgejo-data:/var/lib/gitea
+    networks: [forge]
+
+  # Runs only jobs labelled "deploy". Holds no credentials of its own: jobs
+  # obtain short-lived OpenBao tokens bound to their repository and ref.
+  deploy-runner:
+    <<: *hardening
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    build:
+      context: .
+      dockerfile: runner/deploy.Dockerfile
+      args:
+        RUNNER_IMAGE: ragbaz-forge-runner:local
+    image: ragbaz-forge-deploy-runner:local
+    depends_on:
+      runner: {condition: service_started}
+      deploy-runner-register: {condition: service_completed_successfully}
+    environment:
+      FORGE_INTERNAL_URL: http://forgejo:3000
+      FORGE_PUBLIC_URL: ${FORGE_ROOT_URL}
+      RUNNER_NAME: fleet-deploy
+      RUNNER_CAPACITY: 1
+    secrets:
+      - source: deploy_runner_secret
+        target: runner_secret
+    volumes:
+      - deploy-runner-state:/var/lib/forgejo-runner
+    mem_limit: ${DEPLOY_RUNNER_MEMORY:-8g}
+    pids_limit: 4096
+    networks: [forge]
+
   zot:
     <<: *hardening
     image: ghcr.io/project-zot/zot-linux-amd64:v2.1.23@sha256:b68f727fe35c1eb45b2ae91519dfb0e33192d69b5104882c3e7809b7146c4a02
@@ -171,8 +232,11 @@ secrets:
   forgejo_internal_token: {file: ./secrets/forgejo-internal-token}
   forgejo_jwt_secret: {file: ./secrets/forgejo-jwt-secret}
   runner_secret: {file: ./secrets/runner-secret}
+  deploy_runner_secret: {file: ./secrets/deploy-runner-secret}
 
 volumes:
+  openbao-data:
+  deploy-runner-state:
   rustfs-data:
   forgejo-data:
   runner-state:

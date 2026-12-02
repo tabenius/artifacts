@@ -113,6 +113,41 @@ write-side message and is gated by the endpoint's `workflow_dispatch`
 capability. Fixtures under `contracts/fixtures` (valid and invalid) are
 checked by `contracts/test_contracts.py`.
 
+## Secrets and deploys: OpenBao and the deploy runner
+
+OpenBao (2.7, single-node raft, loopback and compose network only) holds what
+deploys need; build runners never see it:
+
+- `secret/deploy/OWNER/REPO/...` (KV v2) for deploy credentials (Cloudflare,
+  R2, APT and F-Droid signing material);
+- `transit/cosign-fleet`, an ECDSA P-256 key that signs for cosign and never
+  leaves OpenBao (`cosign sign --key hashivault://cosign-fleet`);
+- `auth/forgejo`: jobs log in with their Forgejo Actions OIDC token
+  (`permissions: id-token: write`, audience `openbao`); one role per
+  repository allowed to deploy, bound to its `repository` claim and to `main`
+  or tags, issuing 10-minute tokens;
+- an audit log of every request (declared in `openbao/config.hcl`).
+
+The **deploy runner** (label `deploy`) is a separate container with its own
+registration, no RustFS credentials and no secrets of its own; it adds the
+`bao` CLI, cosign and `ragbaz-bao-login`. Any workflow may target it, but only
+a role in OpenBao turns a job into a deploy.
+
+```sh
+scripts/openbao-init.sh                               # once, then idempotent
+scripts/openbao-unseal.sh                             # after every restart
+scripts/openbao-allow-deploy.sh mirrors/ragbaz-unit-core
+```
+
+**Seal and keys.** OpenBao seals on every restart; two of three unseal shares
+open it. `openbao-init.sh` writes the shares and the root token once to
+`secrets/openbao-init.json` (0600, never printed). Move one share to Proton
+Pass, one offline (paper), one to a second place or person, store the root
+token in Proton Pass and revoke it after setup (regenerate from shares when
+needed), then delete the file; `openbao-unseal.sh` then asks for two shares.
+Until then the shares sit next to the data, which protects nothing against
+someone with this host.
+
 ## Tools and responsibilities
 
 | tool | version | responsibility |

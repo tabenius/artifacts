@@ -25,6 +25,7 @@ gen forgejo-secret-key SECRET_KEY
 gen forgejo-internal-token INTERNAL_TOKEN
 gen forgejo-jwt-secret JWT_SECRET
 [ -s secrets/runner-secret ] || openssl rand -hex 20 | tr -d "\n" > secrets/runner-secret
+[ -s secrets/deploy-runner-secret ] || openssl rand -hex 20 | tr -d "\n" > secrets/deploy-runner-secret
 if [ ! -s secrets/zot-htpasswd ]; then
   password=$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)
   printf '%s' "$password" > secrets/zot-fleet-password
