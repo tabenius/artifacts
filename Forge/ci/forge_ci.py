@@ -86,7 +86,7 @@ class Forge:
                 raise self.Unavailable("credential unavailable")
         return self._token
 
-    def call(self, method, path, body=None, ok_missing=False):
+    def call(self, method, path, body=None, ok_missing=False, expect_list=False):
         request = urllib.request.Request(
             self.endpoint["api_url"].rstrip("/") + "/" + path.lstrip("/"), method=method,
             data=None if body is None else json.dumps(body).encode(),
@@ -102,7 +102,7 @@ class Forge:
                     value = json.loads(raw) if raw else {}
                 except (ValueError, RecursionError):
                     raise self.Unavailable("invalid forge response") from None
-                if not isinstance(value, dict):
+                if not isinstance(value, list if expect_list else dict):
                     raise self.Unavailable("invalid forge response")
                 return value
         except urllib.error.HTTPError as error:
