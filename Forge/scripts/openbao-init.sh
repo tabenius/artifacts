@@ -36,8 +36,10 @@ bao auth list -format=json | jq -e '."forgejo/"' >/dev/null || bao auth enable -
 bao write auth/forgejo/config jwks_url=http://forgejo:3000/api/actions/.well-known/keys \
   bound_issuer="${FORGE_ROOT_URL%/}/api/actions" >/dev/null
 bao policy write cosign-fleet-signer - >/dev/null <<'HCL'
-path "transit/sign/cosign-fleet"   { capabilities = ["update"] }
-path "transit/verify/cosign-fleet" { capabilities = ["update"] }
+path "transit/sign/cosign-fleet"     { capabilities = ["update"] }
+path "transit/sign/cosign-fleet/*"   { capabilities = ["update"] }
+path "transit/verify/cosign-fleet"   { capabilities = ["update"] }
+path "transit/verify/cosign-fleet/*" { capabilities = ["update"] }
 path "transit/keys/cosign-fleet"   { capabilities = ["read"] }
 HCL
 echo "openbao: configured (kv secret/, transit cosign-fleet, auth/forgejo; audit declared in config)"
