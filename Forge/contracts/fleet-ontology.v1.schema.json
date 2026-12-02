@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ragbaz:fleet-ontology:1",
+  "title": "RAGBAZ fleet inventory and scoped capabilities",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "observed_at", "entities"],
+  "properties": {
+    "schema": {"const": "ragbaz.fleet.inventory/1"},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "entities": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/entity"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 512},
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "name"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["repository", "workspace", "branch", "commit", "changeset", "storage", "machine", "container", "process", "human", "identity", "user", "scope", "capability", "authority", "evidence", "handoff"]},
+        "name": {"type": "string", "minLength": 1},
+        "owner": {"$ref": "#/$defs/id"},
+        "authority": {"$ref": "#/$defs/id"},
+        "repository": {"$ref": "#/$defs/id"},
+        "machine": {"$ref": "#/$defs/id"},
+        "principal": {"$ref": "#/$defs/id"},
+        "scope": {"$ref": "#/$defs/id"},
+        "parent": {"$ref": "#/$defs/id"},
+        "location": {"type": "string"},
+        "digest": {"type": "string", "pattern": "^[a-f0-9]{40}([a-f0-9]{24})?$"},
+        "backend": {"enum": ["filesystem", "rustfs", "s3", "r2", "rebekah", "rbq", "restic", "rustic", "git", "google-drive", "proton-drive"]},
+        "machine_type": {"enum": ["physical", "virtual"]},
+        "boundary": {"enum": ["rbq", "cf-worker", "linux-process", "rootless-container"]},
+        "namespace": {"type": "string", "minLength": 1},
+        "host_uid": {"type": "integer", "minimum": 0},
+        "container_uid": {"type": "integer", "minimum": 0},
+        "pid": {"type": "integer", "minimum": 1},
+        "boot_id": {"type": "string", "minLength": 1},
+        "start_ticks": {"type": "integer", "minimum": 0},
+        "action": {"type": "string", "minLength": 1},
+        "resource": {"type": "string", "minLength": 1},
+        "support": {"enum": ["supported", "unsupported", "unknown"]},
+        "grant": {"enum": ["allowed", "denied", "unknown"]},
+        "credential_ref": {"type": "string", "pattern": "^(file|env|keyring|bao|gh-cli):[^\\r\\n]+$"},
+        "evidence_refs": {"type": "array", "items": {"type": "string"}},
+        "expires_at": {"type": "string", "format": "date-time"},
+        "availability": {"enum": ["available", "missing", "unsupported", "unavailable"]}
+      },
+      "allOf": [
+        {"if": {"properties": {"kind": {"const": "repository"}}}, "then": {"required": ["authority"]}},
+        {"if": {"properties": {"kind": {"enum": ["branch", "commit"]}}}, "then": {"required": ["repository", "digest"]}},
+        {"if": {"properties": {"kind": {"const": "workspace"}}}, "then": {"required": ["machine", "location"]}},
+        {"if": {"properties": {"kind": {"const": "storage"}}}, "then": {"required": ["backend", "namespace", "support"]}},
+        {"if": {"properties": {"kind": {"const": "machine"}}}, "then": {"required": ["machine_type"]}},
+        {"if": {"properties": {"kind": {"const": "container"}}}, "then": {"required": ["machine", "scope"]}},
+        {"if": {"properties": {"kind": {"const": "user"}}}, "then": {"required": ["authority"]}},
+        {"if": {"properties": {"kind": {"const": "process"}}}, "then": {"required": ["machine", "scope", "pid", "boot_id", "start_ticks"]}},
+        {"if": {"properties": {"kind": {"const": "scope"}}}, "then": {"required": ["boundary", "namespace"]}},
+        {"if": {"properties": {"kind": {"const": "scope"}, "boundary": {"const": "rootless-container"}}, "required": ["boundary"]}, "then": {"required": ["machine", "host_uid", "container_uid"]}},
+        {"if": {"properties": {"kind": {"const": "capability"}}}, "then": {"required": ["principal", "scope", "action", "resource", "support", "grant", "evidence_refs"]}}
+      ]
+    }
+  }
+}

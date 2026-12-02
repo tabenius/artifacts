@@ -1,0 +1,8 @@
+[
+  {"project":"Forgejo","web":"https://codeberg.org/forgejo/forgejo","api":"https://codeberg.org/api/v1/repos/forgejo/forgejo"},
+  {"project":"forgejo-runner","web":"https://code.forgejo.org/forgejo/runner","api":"https://code.forgejo.org/api/v1/repos/forgejo/runner"},
+  {"project":"RustFS","web":"https://github.com/rustfs/rustfs","api":"https://api.github.com/repos/rustfs/rustfs"},
+  {"project":"Zot","web":"https://github.com/project-zot/zot","api":"https://api.github.com/repos/project-zot/zot"},
+  {"project":"OpenBao","web":"https://github.com/openbao/openbao","api":"https://api.github.com/repos/openbao/openbao"},
+  {"project":"Akka and Forge adaptations","web":"https://github.com/tabenius/artifacts","api":"https://api.github.com/repos/tabenius/artifacts"}
+]

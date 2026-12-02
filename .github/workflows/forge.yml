@@ -33,6 +33,7 @@ jobs:
           "$RUNNER_TEMP/jsonschema/bin/python" -m pip install --quiet 'jsonschema==4.26.0'
           "$RUNNER_TEMP/jsonschema/bin/python" -m unittest discover -s contracts -p 'test_*.py'
           "$RUNNER_TEMP/jsonschema/bin/python" -m unittest discover -s ci -p 'test_*.py'
+          "$RUNNER_TEMP/jsonschema/bin/python" -m unittest discover -s ops -p 'test_*.py'
       - name: Compose file resolves with placeholder secrets
         if: github.server_url == 'https://github.com'
         run: |

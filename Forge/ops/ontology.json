@@ -1,0 +1,43 @@
+{
+  "schema": "ragbaz.fleet.vocabulary/1",
+  "terms": {
+    "repository": "An authority-governed versioned object graph, independent of any local checkout or mirror.",
+    "workspace": "A machine-local working location selecting repositories or worktrees; it is not repository identity.",
+    "branch": "A mutable named reference in one repository to a commit.",
+    "commit": "An immutable Git object identified by its full object digest and repository context.",
+    "changeset": "A WeftMark-owned unit of intended change, scope, lineage, review and evidence; it may span commits.",
+    "storage": "An addressable persistence service with explicit backend, namespace, durability and observed operations.",
+    "machine": "A physical or virtual execution host with an independently identified lifecycle.",
+    "container": "An isolated process environment on a machine; an image is its input, not its identity.",
+    "process": "An execution instance identified by machine, boot, PID namespace, PID and start time.",
+    "human": "A person; names and email addresses do not by themselves establish authenticated identity.",
+    "identity": "A named principal supported by an authentication mechanism or key reference.",
+    "user": "An account in a specific authority domain; Linux UID and Forgejo login are different accounts.",
+    "scope": "A named boundary of resources and enforcement: rbq, Worker, Linux process or rootless-container namespace.",
+    "capability": "An observed or granted action for a principal on a resource within a scope; support is not permission.",
+    "authority": "The entity entitled by explicit policy to decide writes or grants for a resource.",
+    "evidence": "A source-attributed observation tied to time and subject; a claim is not proof of success.",
+    "handoff": "A bounded evidence-linked continuation record, produced by Hypomnema from Mneme and project facts."
+  },
+  "storage_backends": {
+    "filesystem": "Host path and filesystem; durability depends on host and replication.",
+    "rustfs": "S3-compatible RustFS endpoint and bucket.",
+    "s3": "S3 API endpoint, region, bucket and object namespace.",
+    "r2": "Cloudflare R2 bucket; Worker binding scope differs from S3 credential scope.",
+    "rebekah": "Runtime-mediated persistence adapter; name the actual backing store.",
+    "rbq": "rbq/rebsync preservation and transfer adapter; receipts describe actual delivery.",
+    "restic": "Encrypted content-addressed backup repository accessed by restic.",
+    "rustic": "Encrypted backup repository accessed by rustic; compatibility must be qualified.",
+    "git": "Git objects and refs; not automatically LFS, issues, packages or release attachments.",
+    "google-drive": "Drive account/shared-drive namespace; adapter support must be observed.",
+    "proton-drive": "Proton Drive account namespace; adapter support must be observed."
+  },
+  "rules": [
+    "Use existing source-qualified IDs; never infer equivalence from a git: prefix.",
+    "Resolve current Frog model repository IDs; legacy frog repo key is not available on every model client.",
+    "A storage adapter listed in the vocabulary is not an implemented connector.",
+    "A grant in one scope does not cross into another user's rootless engine, another Worker binding or another rbq scope.",
+    "Unavailable, missing and unsupported observations are not failed builds.",
+    "Offline means no outbound upstream calls for the requested operation, not proof of complete dependency caches."
+  ]
+}

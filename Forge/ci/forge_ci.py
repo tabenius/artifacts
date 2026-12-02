@@ -349,7 +349,7 @@ def record(args):
     return appended
 
 
-def main():
+def build_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("placement")
@@ -374,6 +374,11 @@ def main():
     r = sub.add_parser("record")
     r.add_argument("--chain", required=True)
     r.add_argument("document", nargs="?", default="-")
+    return parser
+
+
+def main():
+    parser = build_parser()
     args = parser.parse_args()
     if args.command == "placement" and args.action == "set" and not args.target:
         parser.error("placement set needs a target")

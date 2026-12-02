@@ -1,5 +1,10 @@
 # ragbaz forge
 
+Fleet operations: [`ops/README.md`](ops/README.md) provides the Python `forge`
+CLI (capabilities, progress, upstream candidates, MOTD and resource graphs),
+five [operating skills](skills/), and the [fleet ontology](../doc/fleet-ontology.md).
+The [reconciliation plan](../doc/forge-fleet-plan.md) records integration work.
+
 A self-hosted forge for the ragbaz fleet: Git hosting, review, packages and
 CI that speak GitHub's workflow syntax, run on the fleet's own builder image
 (ragbaz-akka), keep a local OCI registry and mirror, and can federate with

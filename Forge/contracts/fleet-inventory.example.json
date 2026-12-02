@@ -1,0 +1,12 @@
+{
+  "schema": "ragbaz.fleet.inventory/1",
+  "observed_at": "2026-12-02T00:00:00Z",
+  "entities": [
+    {"id":"authority:example","kind":"authority","name":"Example operator"},
+    {"id":"machine:example","kind":"machine","name":"Example Linux host","machine_type":"physical"},
+    {"id":"user:example","kind":"user","name":"Example engine owner","authority":"authority:example","host_uid":1001},
+    {"id":"scope:example-container","kind":"scope","name":"Other-user rootless container","boundary":"rootless-container","namespace":"userns:example","machine":"machine:example","host_uid":1001,"container_uid":0},
+    {"id":"capability:example-read","kind":"capability","name":"Container metrics read","principal":"user:example","scope":"scope:example-container","action":"metrics.read","resource":"container:example","support":"unknown","grant":"unknown","evidence_refs":[]},
+    {"id":"storage:example","kind":"storage","name":"Example Proton Drive adapter declaration","backend":"proton-drive","namespace":"account:example","support":"unknown"}
+  ]
+}
