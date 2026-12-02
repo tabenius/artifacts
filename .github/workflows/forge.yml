@@ -4,6 +4,7 @@ on:
     paths: ['Forge/**', '.github/workflows/forge.yml']
   pull_request:
     paths: ['Forge/**', '.github/workflows/forge.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 defaults:
