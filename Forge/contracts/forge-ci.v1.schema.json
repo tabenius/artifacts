@@ -4,177 +4,971 @@
   "title": "RAGBAZ forge and CI messages, version 1",
   "description": "Provider-neutral messages between RAGBAZ tools and code forges (GitHub, Forgejo, Gitea). Read-side vocabulary follows WeftMark's forge-port-v0: availability is never test outcome, unknown provider values map to unknown, capabilities are support and not authority, credentials never appear in documents. Each document names its type in `schema`.",
   "type": "object",
-  "required": ["schema"],
-  "properties": {"schema": {"enum": [
-    "ragbaz.forge.endpoint/1", "ragbaz.ci.placement/1", "ragbaz.ci.dispatch/1",
-    "ragbaz.ci.run-observation/1", "ragbaz.ci.outputs/1", "ragbaz.forge.mirror-observation/1"]}},
+  "required": [
+    "schema"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "ragbaz.forge.endpoint/1",
+        "ragbaz.ci.placement/1",
+        "ragbaz.ci.dispatch/1",
+        "ragbaz.ci.run-observation/1",
+        "ragbaz.ci.outputs/1",
+        "ragbaz.forge.mirror-observation/1",
+        "ragbaz.ci.snapshot/1",
+        "ragbaz.akka.runner-observation/1"
+      ]
+    }
+  },
   "allOf": [
-    {"if": {"properties": {"schema": {"const": "ragbaz.forge.endpoint/1"}}}, "then": {"$ref": "#/$defs/endpoint"}},
-    {"if": {"properties": {"schema": {"const": "ragbaz.ci.placement/1"}}}, "then": {"$ref": "#/$defs/placement"}},
-    {"if": {"properties": {"schema": {"const": "ragbaz.ci.dispatch/1"}}}, "then": {"$ref": "#/$defs/dispatch"}},
-    {"if": {"properties": {"schema": {"const": "ragbaz.ci.run-observation/1"}}}, "then": {"$ref": "#/$defs/run_observation"}},
-    {"if": {"properties": {"schema": {"const": "ragbaz.ci.outputs/1"}}}, "then": {"$ref": "#/$defs/outputs"}},
-    {"if": {"properties": {"schema": {"const": "ragbaz.forge.mirror-observation/1"}}}, "then": {"$ref": "#/$defs/mirror_observation"}}
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "ragbaz.forge.endpoint/1"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/endpoint"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "ragbaz.ci.placement/1"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/placement"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "ragbaz.ci.dispatch/1"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/dispatch"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "ragbaz.ci.run-observation/1"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/run_observation"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "ragbaz.ci.outputs/1"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/outputs"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "ragbaz.forge.mirror-observation/1"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/mirror_observation"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "ragbaz.ci.snapshot/1"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/ci_snapshot"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "ragbaz.akka.runner-observation/1"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/akka_runner_observation"
+      }
+    }
   ],
   "$defs": {
-    "timestamp": {"type": "string", "format": "date-time", "pattern": "Z$", "description": "UTC, RFC 3339."},
-    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$", "description": "Full SHA-1 or SHA-256 Git object id."},
-    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-    "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
-    "forge_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$", "description": "Local name of a configured forge endpoint, e.g. github or fleet-forge."},
-    "ref": {"type": "string", "pattern": "^refs/(heads|tags)/[^\\s~^:?*\\[\\\\]+$"},
-    "s3_uri": {"type": "string", "pattern": "^s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]/[^\\s]+$"},
-    "url": {"type": "string", "pattern": "^https?://[^\\s@]+$", "description": "No embedded credentials."},
-    "repository": {
-      "type": "object", "additionalProperties": false,
-      "required": ["forge", "owner", "name"],
-      "properties": {"forge": {"$ref": "#/$defs/forge_id"}, "owner": {"$ref": "#/$defs/name"}, "name": {"$ref": "#/$defs/name"}}
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "UTC, RFC 3339."
     },
-    "availability": {"enum": ["available", "missing", "unsupported", "unavailable"],
-      "description": "available: valid observation. missing: supported and reachable, fact absent. unsupported: forge cannot represent it. unavailable: could not observe. Only available carries a value; none of the others is a failure."},
-    "run_status": {"enum": ["queued", "in_progress", "completed", "waiting", "pending", "requested", "unknown"]},
-    "run_conclusion": {"enum": ["passed", "failed", "cancelled", "skipped", "neutral", "action_required", "stale", "timed_out", "startup_failure", "unknown"]},
-    "placement_target": {"enum": ["github", "local", "both"],
-      "description": "Where CI runs: the public forge, the local forge (akka runners), or both. Stored as the RAGBAZ_CI Actions variable on each forge."},
-    "object": {
-      "type": "object", "additionalProperties": false,
-      "required": ["key", "sha256", "size"],
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$",
+      "description": "Full SHA-1 or SHA-256 Git object id."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+    },
+    "forge_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$",
+      "description": "Local name of a configured forge endpoint, e.g. github or fleet-forge."
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^refs/(heads|tags)/[^\\s~^:?*\\[\\\\]+$"
+    },
+    "s3_uri": {
+      "type": "string",
+      "pattern": "^s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]/[^\\s]+$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://[^\\s@]+$",
+      "description": "No embedded credentials."
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "forge",
+        "owner",
+        "name"
+      ],
       "properties": {
-        "key": {"type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^[^/\\s][^\\s]*$", "not": {"pattern": "(^|/)\\.\\.?(/|$)"}},
-        "sha256": {"$ref": "#/$defs/sha256"},
-        "size": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "media_type": {"type": "string", "maxLength": 255}
+        "forge": {
+          "$ref": "#/$defs/forge_id"
+        },
+        "owner": {
+          "$ref": "#/$defs/name"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "availability": {
+      "enum": [
+        "available",
+        "missing",
+        "unsupported",
+        "unavailable"
+      ],
+      "description": "available: valid observation. missing: supported and reachable, fact absent. unsupported: forge cannot represent it. unavailable: could not observe. Only available carries a value; none of the others is a failure."
+    },
+    "run_status": {
+      "enum": [
+        "queued",
+        "in_progress",
+        "completed",
+        "waiting",
+        "pending",
+        "requested",
+        "unknown"
+      ]
+    },
+    "run_conclusion": {
+      "enum": [
+        "passed",
+        "failed",
+        "cancelled",
+        "skipped",
+        "neutral",
+        "action_required",
+        "stale",
+        "timed_out",
+        "startup_failure",
+        "unknown"
+      ]
+    },
+    "placement_target": {
+      "enum": [
+        "github",
+        "local",
+        "both"
+      ],
+      "description": "Where CI runs: the public forge, the local forge (akka runners), or both. Stored as the RAGBAZ_CI Actions variable on each forge."
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "sha256",
+        "size"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "^[^/\\s][^\\s]*$",
+          "not": {
+            "pattern": "(^|/)\\.\\.?(/|$)"
+          }
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "media_type": {
+          "type": "string",
+          "maxLength": 255
+        }
       }
     },
     "endpoint": {
-      "type": "object", "additionalProperties": false,
-      "required": ["schema", "id", "dialect", "web_url", "api_url", "capabilities"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "id",
+        "dialect",
+        "web_url",
+        "api_url",
+        "capabilities"
+      ],
       "properties": {
-        "schema": {"const": "ragbaz.forge.endpoint/1"},
-        "id": {"$ref": "#/$defs/forge_id"},
-        "dialect": {"enum": ["github", "forgejo", "gitea"], "description": "Forgejo is its own dialect, never an alias of Gitea."},
-        "web_url": {"$ref": "#/$defs/url"},
-        "api_url": {"$ref": "#/$defs/url"},
+        "schema": {
+          "const": "ragbaz.forge.endpoint/1"
+        },
+        "id": {
+          "$ref": "#/$defs/forge_id"
+        },
+        "dialect": {
+          "enum": [
+            "github",
+            "forgejo",
+            "gitea"
+          ],
+          "description": "Forgejo is its own dialect, never an alias of Gitea."
+        },
+        "web_url": {
+          "$ref": "#/$defs/url"
+        },
+        "api_url": {
+          "$ref": "#/$defs/url"
+        },
         "capabilities": {
-          "type": "object", "additionalProperties": false,
-          "required": ["workflow_runs", "workflow_dispatch", "variables", "pull_mirrors", "oci_registry"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "workflow_runs",
+            "workflow_dispatch",
+            "variables",
+            "pull_mirrors",
+            "oci_registry"
+          ],
           "description": "What the forge can represent or perform for this deployment. Support, not permission.",
           "properties": {
-            "workflow_runs": {"type": "boolean"}, "workflow_dispatch": {"type": "boolean"},
-            "variables": {"type": "boolean"}, "pull_mirrors": {"type": "boolean"}, "oci_registry": {"type": "boolean"}
+            "workflow_runs": {
+              "type": "boolean"
+            },
+            "workflow_dispatch": {
+              "type": "boolean"
+            },
+            "variables": {
+              "type": "boolean"
+            },
+            "pull_mirrors": {
+              "type": "boolean"
+            },
+            "oci_registry": {
+              "type": "boolean"
+            }
           }
         },
-        "credential_ref": {"type": "string", "pattern": "^(env|file|gh-cli|keyring):[^\\s]+$",
-          "description": "Where a client finds the credential, e.g. file:~/.local/state/github-forgejo/read-token. Never the credential."}
+        "credential_ref": {
+          "type": "string",
+          "pattern": "^(env|file|gh-cli|keyring):[^\\s]+$",
+          "description": "Where a client finds the credential, e.g. file:~/.local/state/github-forgejo/read-token. Never the credential."
+        }
       }
     },
     "placement": {
-      "type": "object", "additionalProperties": false,
-      "required": ["schema", "repository", "target", "updated_at"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "repository",
+        "target",
+        "updated_at"
+      ],
       "properties": {
-        "schema": {"const": "ragbaz.ci.placement/1"},
-        "repository": {"$ref": "#/$defs/repository", "description": "The authoritative repository."},
-        "target": {"$ref": "#/$defs/placement_target"},
-        "local": {"$ref": "#/$defs/repository", "description": "The local mirror that runs local CI; required unless target is github."},
-        "updated_at": {"$ref": "#/$defs/timestamp"},
-        "set_by": {"type": "string", "maxLength": 200}
+        "schema": {
+          "const": "ragbaz.ci.placement/1"
+        },
+        "repository": {
+          "$ref": "#/$defs/repository",
+          "description": "The authoritative repository."
+        },
+        "target": {
+          "$ref": "#/$defs/placement_target"
+        },
+        "local": {
+          "$ref": "#/$defs/repository",
+          "description": "The local mirror that runs local CI; required unless target is github."
+        },
+        "updated_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "set_by": {
+          "type": "string",
+          "maxLength": 200
+        }
       },
-      "if": {"properties": {"target": {"enum": ["local", "both"]}}}, "then": {"required": ["local"]}
+      "if": {
+        "properties": {
+          "target": {
+            "enum": [
+              "local",
+              "both"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "local"
+        ]
+      }
     },
     "dispatch": {
-      "type": "object", "additionalProperties": false,
-      "required": ["schema", "dispatch_id", "repository", "workflow", "ref", "commit", "reason", "requested_at"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "dispatch_id",
+        "repository",
+        "workflow",
+        "ref",
+        "commit",
+        "reason",
+        "requested_at"
+      ],
       "description": "Write side: a request to run one workflow at one commit. Capability-gated: only for forges whose endpoint declares workflow_dispatch.",
       "properties": {
-        "schema": {"const": "ragbaz.ci.dispatch/1"},
-        "dispatch_id": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"},
-        "repository": {"$ref": "#/$defs/repository"},
-        "workflow": {"type": "string", "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$", "description": "Workflow file name in the repository's workflow directory."},
-        "ref": {"$ref": "#/$defs/ref"},
-        "commit": {"$ref": "#/$defs/commit", "description": "The commit the ref pointed at when dispatched; observers compare it with the run's commit."},
-        "inputs": {"type": "object", "maxProperties": 10, "additionalProperties": {"type": "string", "maxLength": 1024}},
-        "reason": {"enum": ["mirror-sync", "manual", "schedule", "retry"]},
-        "requested_at": {"$ref": "#/$defs/timestamp"},
-        "requested_by": {"type": "string", "maxLength": 200}
+        "schema": {
+          "const": "ragbaz.ci.dispatch/1"
+        },
+        "dispatch_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "repository": {
+          "$ref": "#/$defs/repository"
+        },
+        "workflow": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$",
+          "description": "Workflow file name in the repository's workflow directory."
+        },
+        "ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "commit": {
+          "$ref": "#/$defs/commit",
+          "description": "The commit the ref pointed at when dispatched; observers compare it with the run's commit."
+        },
+        "inputs": {
+          "type": "object",
+          "maxProperties": 10,
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "reason": {
+          "enum": [
+            "mirror-sync",
+            "manual",
+            "schedule",
+            "retry"
+          ]
+        },
+        "requested_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "requested_by": {
+          "type": "string",
+          "maxLength": 200
+        }
       }
     },
     "run_observation": {
-      "type": "object", "additionalProperties": false,
-      "required": ["schema", "repository", "workflow", "availability", "observed_at"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "repository",
+        "workflow",
+        "availability",
+        "observed_at"
+      ],
       "properties": {
-        "schema": {"const": "ragbaz.ci.run-observation/1"},
-        "repository": {"$ref": "#/$defs/repository"},
-        "workflow": {"type": "string", "maxLength": 255},
-        "commit": {"$ref": "#/$defs/commit"},
-        "availability": {"$ref": "#/$defs/availability"},
-        "reason": {"type": "string", "maxLength": 500, "description": "Why the observation is not available."},
-        "run": {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "status", "commit"],
-          "properties": {
-            "id": {"type": "string", "maxLength": 64, "description": "Provider-local id, always a string."},
-            "status": {"$ref": "#/$defs/run_status"},
-            "conclusion": {"$ref": "#/$defs/run_conclusion", "description": "Only for completed runs."},
-            "commit": {"$ref": "#/$defs/commit"},
-            "event": {"type": "string", "maxLength": 64},
-            "web_url": {"$ref": "#/$defs/url"},
-            "started_at": {"$ref": "#/$defs/timestamp"},
-            "completed_at": {"$ref": "#/$defs/timestamp"},
-            "outputs": {"$ref": "#/$defs/s3_uri", "description": "The run's ragbaz.ci.outputs/1 manifest, when outputs were stored."}
-          },
-          "if": {"properties": {"status": {"const": "completed"}}},
-          "then": {"required": ["conclusion"]},
-          "else": {"not": {"required": ["conclusion"]}}
+        "schema": {
+          "const": "ragbaz.ci.run-observation/1"
         },
-        "observed_at": {"$ref": "#/$defs/timestamp"}
+        "repository": {
+          "$ref": "#/$defs/repository"
+        },
+        "workflow": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "availability": {
+          "$ref": "#/$defs/availability"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Why the observation is not available."
+        },
+        "run": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "status",
+            "commit"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "Provider-local id, always a string."
+            },
+            "status": {
+              "$ref": "#/$defs/run_status"
+            },
+            "conclusion": {
+              "$ref": "#/$defs/run_conclusion",
+              "description": "Only for completed runs."
+            },
+            "commit": {
+              "$ref": "#/$defs/commit"
+            },
+            "event": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "web_url": {
+              "$ref": "#/$defs/url"
+            },
+            "started_at": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "completed_at": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "outputs": {
+              "$ref": "#/$defs/s3_uri",
+              "description": "The run's ragbaz.ci.outputs/1 manifest, when outputs were stored."
+            }
+          },
+          "if": {
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "conclusion"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "conclusion"
+              ]
+            }
+          }
+        },
+        "observed_at": {
+          "$ref": "#/$defs/timestamp"
+        }
       },
-      "if": {"properties": {"availability": {"const": "available"}}},
-      "then": {"required": ["run"]},
-      "else": {"required": ["reason"], "not": {"required": ["run"]}}
+      "if": {
+        "properties": {
+          "availability": {
+            "const": "available"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "run"
+        ]
+      },
+      "else": {
+        "required": [
+          "reason"
+        ],
+        "not": {
+          "required": [
+            "run"
+          ]
+        }
+      }
     },
     "outputs": {
-      "type": "object", "additionalProperties": false,
-      "required": ["schema", "repository", "run_id", "commit", "workflow", "bucket", "prefix", "objects", "created_at"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "repository",
+        "run_id",
+        "commit",
+        "workflow",
+        "bucket",
+        "prefix",
+        "objects",
+        "created_at"
+      ],
       "properties": {
-        "schema": {"const": "ragbaz.ci.outputs/1"},
-        "repository": {"$ref": "#/$defs/repository"},
-        "run_id": {"type": "string", "maxLength": 64},
-        "job": {"type": "string", "maxLength": 255},
-        "commit": {"$ref": "#/$defs/commit"},
-        "workflow": {"type": "string", "maxLength": 255},
-        "bucket": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"},
-        "prefix": {"type": "string", "pattern": "^[^/\\s][^\\s]*/$"},
-        "objects": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/object"}},
-        "provenance": {"type": "string", "description": "Key (within objects) of an SLSA provenance statement, if any."},
-        "sbom": {"type": "string", "description": "Key (within objects) of a CycloneDX SBOM, if any."},
-        "created_at": {"$ref": "#/$defs/timestamp"}
+        "schema": {
+          "const": "ragbaz.ci.outputs/1"
+        },
+        "repository": {
+          "$ref": "#/$defs/repository"
+        },
+        "run_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "job": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "workflow": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "bucket": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
+        },
+        "prefix": {
+          "type": "string",
+          "pattern": "^[^/\\s][^\\s]*/$"
+        },
+        "objects": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/object"
+          }
+        },
+        "provenance": {
+          "type": "string",
+          "description": "Key (within objects) of an SLSA provenance statement, if any."
+        },
+        "sbom": {
+          "type": "string",
+          "description": "Key (within objects) of a CycloneDX SBOM, if any."
+        },
+        "created_at": {
+          "$ref": "#/$defs/timestamp"
+        }
       }
     },
     "mirror_observation": {
-      "type": "object", "additionalProperties": false,
-      "required": ["schema", "source", "destination", "mode", "availability", "observed_at"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "source",
+        "destination",
+        "mode",
+        "availability",
+        "observed_at"
+      ],
       "properties": {
-        "schema": {"const": "ragbaz.forge.mirror-observation/1"},
-        "source": {"$ref": "#/$defs/repository"},
-        "destination": {"$ref": "#/$defs/repository"},
-        "mode": {"enum": ["pull-mirror", "host-push"], "description": "pull-mirror: the forge fetches on its interval. host-push: a host job fetches with its own credentials and pushes with leases."},
-        "availability": {"$ref": "#/$defs/availability"},
-        "verified": {"type": "boolean", "description": "Branch and tag refs of source and destination were identical when observed."},
-        "refs_sha256": {"$ref": "#/$defs/sha256", "description": "SHA-256 of the sorted 'oid<TAB>ref' lines of verified refs."},
-        "ref_count": {"type": "integer", "minimum": 0},
+        "schema": {
+          "const": "ragbaz.forge.mirror-observation/1"
+        },
+        "source": {
+          "$ref": "#/$defs/repository"
+        },
+        "destination": {
+          "$ref": "#/$defs/repository"
+        },
+        "mode": {
+          "enum": [
+            "pull-mirror",
+            "host-push"
+          ],
+          "description": "pull-mirror: the forge fetches on its interval. host-push: a host job fetches with its own credentials and pushes with leases."
+        },
+        "availability": {
+          "$ref": "#/$defs/availability"
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Branch and tag refs of source and destination were identical when observed."
+        },
+        "refs_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of the sorted 'oid<TAB>ref' lines of verified refs."
+        },
+        "ref_count": {
+          "type": "integer",
+          "minimum": 0
+        },
         "bundle": {
-          "type": "object", "additionalProperties": false, "required": ["uri", "sha256", "size", "restored"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "uri",
+            "sha256",
+            "size",
+            "restored"
+          ],
           "properties": {
-            "uri": {"$ref": "#/$defs/s3_uri"}, "sha256": {"$ref": "#/$defs/sha256"},
-            "size": {"type": "integer", "minimum": 0}, "restored": {"type": "boolean", "description": "Downloaded, compared byte for byte, cloned and fsck-checked."}
+            "uri": {
+              "$ref": "#/$defs/s3_uri"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "restored": {
+              "type": "boolean",
+              "description": "Downloaded, compared byte for byte, cloned and fsck-checked."
+            }
           }
         },
-        "reason": {"type": "string", "maxLength": 500},
-        "observed_at": {"$ref": "#/$defs/timestamp"}
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "observed_at": {
+          "$ref": "#/$defs/timestamp"
+        }
       },
-      "if": {"properties": {"availability": {"const": "available"}}},
-      "then": {"required": ["verified", "refs_sha256", "ref_count"]},
-      "else": {"required": ["reason"]}
+      "if": {
+        "properties": {
+          "availability": {
+            "const": "available"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "verified",
+          "refs_sha256",
+          "ref_count"
+        ]
+      },
+      "else": {
+        "required": [
+          "reason"
+        ]
+      }
+    },
+    "ci_snapshot_run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "commit"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9]+$"
+        },
+        "status": {
+          "$ref": "#/$defs/run_status"
+        },
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "conclusion": {
+          "$ref": "#/$defs/run_conclusion"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "conclusion"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "conclusion"
+          ]
+        }
+      }
+    },
+    "ci_snapshot_observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "repository",
+        "workflow",
+        "commit",
+        "availability",
+        "observed_at"
+      ],
+      "properties": {
+        "schema": {
+          "const": "ragbaz.ci.run-observation/1"
+        },
+        "repository": {
+          "$ref": "#/$defs/repository"
+        },
+        "workflow": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$"
+        },
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "availability": {
+          "$ref": "#/$defs/availability"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "run": {
+          "$ref": "#/$defs/ci_snapshot_run"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "if": {
+        "properties": {
+          "availability": {
+            "const": "available"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "run"
+        ],
+        "not": {
+          "required": [
+            "reason"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "reason"
+        ],
+        "not": {
+          "required": [
+            "run"
+          ]
+        }
+      }
+    },
+    "ci_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "started_at",
+        "observed_at",
+        "pairs"
+      ],
+      "properties": {
+        "schema": {
+          "const": "ragbaz.ci.snapshot/1"
+        },
+        "started_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "pairs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "repository",
+              "workflow",
+              "commit",
+              "observations"
+            ],
+            "properties": {
+              "repository": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 201,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+              },
+              "workflow": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$"
+              },
+              "commit": {
+                "$ref": "#/$defs/commit"
+              },
+              "observations": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2,
+                "items": {
+                  "$ref": "#/$defs/ci_snapshot_observation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "akka_runner_observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "repository",
+        "observed_at",
+        "coverage",
+        "availability"
+      ],
+      "properties": {
+        "schema": {
+          "const": "ragbaz.akka.runner-observation/1"
+        },
+        "repository": {
+          "$ref": "#/$defs/repository"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "coverage": {
+          "const": "first-page-only"
+        },
+        "availability": {
+          "enum": [
+            "available",
+            "unavailable",
+            "unsupported"
+          ]
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "idle",
+            "busy",
+            "offline",
+            "unknown"
+          ],
+          "properties": {
+            "idle": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "busy": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "offline": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "availability": {
+            "const": "available"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "counts"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "counts"
+          ]
+        }
+      }
     }
   }
 }
