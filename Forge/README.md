@@ -128,6 +128,12 @@ deploys need; build runners never see it:
   or tags, issuing 10-minute tokens;
 - an audit log of every request (declared in `openbao/config.hcl`).
 
+**Forgejo specifics.** A job gets an OIDC token only with the Forgejo job key
+`enable-openid-connect: true` (not GitHub's `permissions: id-token`). GitHub
+rejects that key, so deploy jobs live in `.forgejo/workflows/`; when that
+directory exists Forgejo runs only it and ignores `.github/workflows`, so it
+carries the repository's build and test jobs too (see ragbaz-unit-core).
+
 The **deploy runner** (label `deploy`) is a separate container with its own
 registration, no RustFS credentials and no secrets of its own; it adds the
 `bao` CLI, cosign and `ragbaz-bao-login`. Any workflow may target it, but only
