@@ -36,7 +36,7 @@ jobs:
       - name: Compose file resolves with placeholder secrets
         if: github.server_url == 'https://github.com'
         run: |
-          mkdir -p secrets && for f in forgejo-secret-key forgejo-internal-token forgejo-jwt-secret runner-secret zot-htpasswd rustfs.env runner-s3.env runner-zot.env; do echo x > "secrets/$f"; done
+          mkdir -p secrets && for f in forgejo-secret-key forgejo-internal-token forgejo-jwt-secret runner-secret zot-htpasswd rustfs.env runner-s3.env runner-zot.env runner-read.env; do echo x > "secrets/$f"; done
           cp .env.example .env
           docker compose config --quiet
           docker compose --profile dind config --quiet
