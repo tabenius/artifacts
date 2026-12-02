@@ -65,8 +65,10 @@ ci/forge_ci.py dispatch tabenius/ragbaz-unit-core              # syncs the mirro
 ci/forge_ci.py observe tabenius/ragbaz-unit-core               # one observation per forge
 ```
 
-Mirror syncs do not trigger Actions, so local runs are dispatched explicitly
-(`workflow_dispatch`) after the mirror reaches GitHub's commit. Placement is
+Mirror syncs deliver new commits as push events, so a repository with
+placement `local` or `both` runs its push CI on the mirror's copy as soon as
+the sync reaches the commit; a manual dispatch re-runs a ref or starts a
+`workflow_dispatch`-only workflow. Placement is
 written to the local mirror first, so a failure never leaves GitHub saying
 `local` while the mirror cannot run.
 
@@ -95,6 +97,14 @@ on the local forge:
 ```yaml
 token: ${{ github.server_url == 'https://github.com' && github.token || env.RAGBAZ_FORGE_READ_TOKEN }}
 ```
+
+**What runs where.** With placement `both` every workflow runs on GitHub
+unchanged. Locally, `portable-core`, `forge`, `artifact-builder`,
+`preservation-atlas` (build) and `ragbaz-akka-linux` (unit) run on akka and
+store their outputs; the jobs that need Docker, Buildx, GHCR or GitHub
+attestations — `ragbaz-akka-linux`'s `core-image`, `ragbaz-akka-publish` and
+`preservation-atlas`'s `publish` — stay on GitHub and are skipped locally by
+`if:` guards.
 
 ## Mirrors and evidence
 
