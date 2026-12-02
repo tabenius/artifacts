@@ -26,9 +26,13 @@ jobs:
       - run: python3 -m py_compile ci/forge_ci.py ci/ci_outputs.py ci/oci_outputs.py mirror/mirror.py
       - name: Contracts and fixtures
         run: |
-          python3 -m pip install --quiet 'jsonschema==4.26.0'
-          python3 -m unittest discover -s contracts -p 'test_*.py'
-          python3 -m unittest discover -s ci -p 'test_*.py'
+          set -eu
+          # A throwaway venv behaves the same on GitHub and on the host runner,
+          # whose system Python has no pip module.
+          python3 -m venv "$RUNNER_TEMP/jsonschema"
+          "$RUNNER_TEMP/jsonschema/bin/python" -m pip install --quiet 'jsonschema==4.26.0'
+          "$RUNNER_TEMP/jsonschema/bin/python" -m unittest discover -s contracts -p 'test_*.py'
+          "$RUNNER_TEMP/jsonschema/bin/python" -m unittest discover -s ci -p 'test_*.py'
       - name: Compose file resolves with placeholder secrets
         if: github.server_url == 'https://github.com'
         run: |
