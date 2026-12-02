@@ -33,6 +33,10 @@ if [ ! -s secrets/zot-htpasswd ]; then
     | tr -d '\r' | sed '/^$/d' > secrets/zot-htpasswd
   chmod 0644 secrets/zot-htpasswd   # bcrypt hash; Zot reads it without DAC_OVERRIDE
 fi
+# Job-side Zot settings for ci-oci (fleet push user; trusted repositories only).
+if [ ! -s secrets/runner-zot.env ] && [ -s secrets/zot-fleet-password ]; then
+  printf 'RAGBAZ_ZOT_PASSWORD=%s\n' "$(cat secrets/zot-fleet-password)" > secrets/runner-zot.env
+fi
 if [ ! -f .env ]; then
   cp .env.example .env
   echo "wrote .env from .env.example: set FORGE_DOMAIN and FORGE_ROOT_URL for your host"

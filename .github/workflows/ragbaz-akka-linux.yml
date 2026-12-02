@@ -12,6 +12,9 @@ defaults:
     working-directory: ragbaz-akka-linux
 jobs:
   unit:
+    if: >-
+      ${{ (github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local') ||
+          (github.server_url != 'https://github.com' && (vars.RAGBAZ_CI == 'local' || vars.RAGBAZ_CI == 'both')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,8 +23,9 @@ jobs:
       - run: python3 -m py_compile akka.py sbom/akka_sbom.py
   core-image:
     # Build the core target and exercise it through its real mounts. On main,
-    # ragbaz-akka-publish builds, smoke-tests and pushes instead.
-    if: github.ref != 'refs/heads/main'
+    # ragbaz-akka-publish builds, smoke-tests and pushes instead. Docker is
+    # only on GitHub; the akka host executor has no Docker socket.
+    if: github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

@@ -7,7 +7,8 @@ COPY --from=runner /bin/forgejo-runner /usr/local/bin/forgejo-runner
 COPY runner/entrypoint.sh /usr/local/bin/forge-runner-entrypoint
 COPY runner/config.yml /etc/forgejo-runner/config.yml
 COPY ci/ci_outputs.py /usr/local/bin/ragbaz-ci-outputs
-RUN chmod 0755 /usr/local/bin/forge-runner-entrypoint /usr/local/bin/ragbaz-ci-outputs
+COPY ci/oci_outputs.py /usr/local/bin/ragbaz-ci-oci
+RUN chmod 0755 /usr/local/bin/forge-runner-entrypoint /usr/local/bin/ragbaz-ci-outputs /usr/local/bin/ragbaz-ci-oci
 # A tool cache in the layout of GitHub-hosted runners: actions/setup-node and
 # actions/setup-python find these versions locally and never download (or
 # call GitHub with the job's Forgejo token).

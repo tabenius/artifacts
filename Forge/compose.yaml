@@ -109,11 +109,16 @@ services:
       RUNNER_NAME: fleet-akka
       RUNNER_CAPACITY: ${RUNNER_CAPACITY:-1}
       RUNNER_REREGISTER: ${RUNNER_REREGISTER:-0}
-      # Job outputs go to RustFS (ragbaz-ci-outputs DIR inside a job).
+      # Job outputs go to RustFS (ragbaz-ci-outputs DIR inside a job) and the
+      # same files as an OCI artifact to Zot (ragbaz-ci-oci DIR REPO:TAG).
       RAGBAZ_S3_ENDPOINT: http://rustfs:9000
       RAGBAZ_CI_OUTPUTS_BUCKET: ${CI_OUTPUTS_BUCKET:-ci-outputs}
       RAGBAZ_FORGE_ID: fleet-forge
-    env_file: ./secrets/runner-s3.env
+      RAGBAZ_ZOT_URL: http://zot:5000
+      RAGBAZ_ZOT_USERNAME: fleet
+    env_file:
+      - ./secrets/runner-s3.env
+      - ./secrets/runner-zot.env
     secrets: [runner_secret]
     volumes:
       - runner-state:/var/lib/forgejo-runner
