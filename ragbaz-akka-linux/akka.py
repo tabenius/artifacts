@@ -226,10 +226,14 @@ def sbom(argv):
 
 def doctor(argv):
     report = {
+        "schema": "ragbaz.akka.doctor/1",
+        "observed_at": now(),
         "target": os.environ.get("AKKA_TARGET"),
         "source": {"mounted": SOURCE.is_dir(), "read_only": SOURCE.is_dir() and not os.access(SOURCE, os.W_OK)},
         "out": {"mounted": OUT.is_dir(), "writable": OUT.is_dir() and os.access(OUT, os.W_OK)},
         "kernel": os.uname().release,
+        "runner_availability": "not-assessed",
+        "image_digest": os.environ.get("AKKA_IMAGE") if re.fullmatch(r"sha256:[a-f0-9]{64}", os.environ.get("AKKA_IMAGE", "")) else None,
         "tools": dict(line.rstrip("\n").split("\t", 1) for line in (HOME / "inventory/tools.tsv").read_text().splitlines() if "\t" in line),
         "recipes": sorted(p.stem for p in (HOME / "recipes").glob("*.sh")),
     }
