@@ -148,6 +148,34 @@ needed), then delete the file; `openbao-unseal.sh` then asks for two shares.
 Until then the shares sit next to the data, which protects nothing against
 someone with this host.
 
+## Fleet tooling: frog, WeftMark and nostoi
+
+Each tool keeps its own trust boundary; CI never writes into their records.
+
+- **frog** writes verification receipts only from its server runner. Give a
+  repository a `ci` build target in frog's `FROG_MODEL_BUILD_CONFIG` file;
+  frog runs it for the task's revision and records the receipt itself:
+
+  ```json
+  "local": {"path:482be4c68688a481": {"ci": {
+    "argv": ["python3", "/srv/ragbaz/src/vendors/ragbaz/head/artifacts/Forge/ci/forge_ci.py",
+             "verify", "tabenius/frog", "--workflow", "mcp-model.yml", "--wait", "240"],
+    "cwd": "/srv/ragbaz/worktrees/frog-authority-sync", "timeout_seconds": 300}}}
+  ```
+
+- **WeftMark** records commit-bound evidence by running a command itself:
+  `weftmark evidence run CHANGESET --kind ci --command python3 …/forge_ci.py verify OWNER/NAME`.
+- **nostoi** keeps the tamper-evident CI chain:
+  `forge_ci.py observe OWNER/NAME | forge_ci.py record --chain /srv/ragbaz/var/forge/ci-audit.jsonl -`
+  then `nostoi verify /srv/ragbaz/var/forge/ci-audit.jsonl`.
+
+`forge_ci.py verify` takes the commit from the current worktree's HEAD,
+requires a passed run on every forge the placement names, and exits 0
+(passed), 1 (a run completed without passing) or 2 (not observable yet:
+missing, unavailable, unsupported or still running), following WeftMark's
+rule that unavailability is never a test result. `dispatch` no longer
+dispatches when a mirror sync has already started a run for the commit.
+
 ## Tools and responsibilities
 
 | tool | version | responsibility |

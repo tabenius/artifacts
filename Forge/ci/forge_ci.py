@@ -7,6 +7,15 @@ and observe runs on either forge. Every document printed conforms to
   forge_ci.py placement set OWNER/NAME github|local|both
   forge_ci.py dispatch OWNER/NAME [--workflow ci.yml] [--branch main]
   forge_ci.py observe OWNER/NAME [--workflow ci.yml] [--commit SHA]
+  forge_ci.py verify OWNER/NAME [--workflow ci.yml] [--commit SHA] [--wait SECONDS]
+  forge_ci.py record --chain PATH [FILE|-]
+
+verify exits 0 only when every forge the placement names has a completed,
+passed run for the commit (default: HEAD of the current directory); 1 when a
+run completed without passing; 2 when CI is not observable yet (missing,
+unavailable, unsupported or still running). Frog build targets and WeftMark
+evidence runs execute it, so they stay the only writers of their records.
+record appends contract documents (one, or a JSON list) to a nostoi chain.
 
 The placement is stored as the RAGBAZ_CI Actions variable on both forges, so
 one workflow file gates its jobs the same way everywhere (see README).
@@ -194,11 +203,20 @@ def dispatch(args):
             sys.exit(f"forge_ci: mirror did not reach {want[:12]} within {args.sync_timeout}s")
         local.call("POST", f"repos/{mirror['owner']}/{name}/mirror-sync")
         time.sleep(5)
-    local.call("POST", f"repos/{mirror['owner']}/{name}/actions/workflows/{args.workflow}/dispatches",
-               {"ref": args.branch, "inputs": {}})
+    # A pull-mirror sync emits a push event, which already starts the workflow.
+    # Only dispatch when no run for this commit appears.
+    reason = "manual"
+    for _ in range(6):
+        if observe_one(local, mirror, args.workflow, want)["availability"] == "available":
+            reason = "mirror-sync"
+            break
+        time.sleep(5)
+    if reason == "manual":
+        local.call("POST", f"repos/{mirror['owner']}/{name}/actions/workflows/{args.workflow}/dispatches",
+                   {"ref": args.branch, "inputs": {}})
     return {"schema": "ragbaz.ci.dispatch/1", "dispatch_id": str(uuid.uuid4()), "repository": mirror,
             "workflow": args.workflow, "ref": f"refs/heads/{args.branch}", "commit": want, "inputs": {},
-            "reason": "manual", "requested_at": now(), "requested_by": "forge_ci"}
+            "reason": reason, "requested_at": now(), "requested_by": "forge_ci"}
 
 
 def observe_one(forge, repository, workflow, commit):
@@ -272,6 +290,65 @@ def observe(args):
     return out
 
 
+def head_commit():
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        sys.exit("forge_ci: no --commit and the current directory is not a Git worktree")
+
+
+def verify(args):
+    owner, name = split(args.repository)
+    args.commit = args.commit or head_commit()
+    forges = endpoints()
+    target = args.target or Forge(forges["github"]).variable(owner, name) or "github"
+    required = {"github": ["github"], "local": ["fleet-forge"], "both": ["github", "fleet-forge"]}[target]
+    deadline = time.monotonic() + args.wait
+    while True:
+        found = [o for o in observe(args) if o["repository"]["forge"] in required]
+        runs = [o.get("run", {}) for o in found]
+        settled = all(o["availability"] == "available" and r.get("status") == "completed" for o, r in zip(found, runs))
+        if settled or time.monotonic() >= deadline:
+            break
+        time.sleep(15)
+    if settled and all(r.get("conclusion") == "passed" for r in runs):
+        code = 0
+    elif any(r.get("status") == "completed" and r.get("conclusion") != "passed" for r in runs):
+        code = 1
+    else:
+        code = 2
+    return found, code
+
+
+def record(args):
+    """Append contract documents to a nostoi chain, validated when jsonschema is available."""
+    raw = sys.stdin.read() if args.document == "-" else Path(args.document).read_text()
+    docs = json.loads(raw)
+    docs = docs if isinstance(docs, list) else [docs]
+    try:
+        from jsonschema import Draft202012Validator
+        schema = json.loads((HERE.parent / "contracts/forge-ci.v1.schema.json").read_text())
+        validator = Draft202012Validator(schema)
+    except ImportError:
+        validator = None
+    appended = []
+    for doc in docs:
+        if validator is not None:
+            errors = [e.message for e in validator.iter_errors(doc)]
+            if errors:
+                sys.exit(f"forge_ci: refusing to record an invalid {doc.get('schema')}: {errors[0]}")
+        repo = doc.get("repository") or doc.get("source") or {}
+        subject = f"{repo.get('forge')}:{repo.get('owner')}/{repo.get('name')}"
+        commit = doc.get("commit") or doc.get("run", {}).get("commit")
+        if commit:
+            subject += "@" + commit[:12]
+        subprocess.run(["nostoi", "append", args.chain, "--kind", doc["schema"], "--actor", "forge_ci",
+                        "--subject", subject, "--body", "-"], input=json.dumps(doc), text=True, check=True,
+                       stdout=subprocess.DEVNULL)
+        appended.append({"kind": doc["schema"], "subject": subject})
+    return appended
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -288,11 +365,24 @@ def main():
     o.add_argument("repository")
     o.add_argument("--workflow", default="ci.yml")
     o.add_argument("--commit")
+    v = sub.add_parser("verify")
+    v.add_argument("repository")
+    v.add_argument("--workflow", default="ci.yml")
+    v.add_argument("--commit")
+    v.add_argument("--target", choices=TARGETS, help="override the stored placement")
+    v.add_argument("--wait", type=int, default=0, help="seconds to wait for runs to complete")
+    r = sub.add_parser("record")
+    r.add_argument("--chain", required=True)
+    r.add_argument("document", nargs="?", default="-")
     args = parser.parse_args()
     if args.command == "placement" and args.action == "set" and not args.target:
         parser.error("placement set needs a target")
     try:
-        result = {"placement": placement, "dispatch": dispatch, "observe": observe}[args.command](args)
+        if args.command == "verify":
+            result, code = verify(args)
+            print(json.dumps(result, indent=2))
+            sys.exit(code)
+        result = {"placement": placement, "dispatch": dispatch, "observe": observe, "record": record}[args.command](args)
     except Forge.Unavailable as error:
         sys.exit(f"forge_ci: forge unavailable: {error}")
     except ValueError:
