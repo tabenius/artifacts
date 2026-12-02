@@ -74,3 +74,31 @@ output. No Git checkout or global npm cache is needed for this test.
 This is a dependency closure for the tested host, not a bootable capsule;
 the OS, Node/npm, native build tools and Python WeftMark dependency closure
 are not in this package. The Rust component evaluation remains separate.
+
+## Follow-on: retained roots and jobs (alpha)
+
+Database version 2 adds selection and jobs stores without deleting v1 roots.
+Legacy selected-source remains readable. New roots are immutable and keyed by
+domain, chunk size and original archive digest. At most eight retained roots;
+same-domain chunks are reused only when exact bytes agree. A new ingestion
+still receives a fresh domain by default. No automatic GC or cross-domain
+deduplication. Explicit erase-all refuses while retained jobs exist.
+
+Retained builds are opt-in. The selected root and exact installed builder
+source identity are pinned in the event. Job receipt and waiting state are
+committed atomically in the same IndexedDB transaction. Web Locks serializes
+execution across tabs; unavailable locks refuse. Running state after a crash
+can be explicitly resumed under a newly acquired lock. Output and completion
+state commit together after digest/inventory verification. Completed results
+are reverified on read. Local failures are recorded without private paths;
+retries remain bounded. Local inbox changes are never acknowledged remotely.
+Erasing jobs erases local event history, not source roots; the sequence
+counter is retained. No arbitrary uploaded program or automatic dispatch.
+The execution fence is not a distributed lease or a Frog task ownership
+claim. Output integrity is not independently authenticated provenance.
+
+This is a local multi-root retention profile, not durable disaster recovery.
+There is no encrypted replica, per-root GC or automatic migration of legacy
+root IDs. Browser quota and origin eviction remain material.
+
+New roots verify their derived identity at restore. The legacy root ID is an explicit exception. Completed outputs may be retrieved under a newer builder after verifying recorded identities; resuming computation requires the originally pinned builder. A v1 database upgrade is additive and qualified with a real browser fixture. Cross-tab lock contention does not modify job state.

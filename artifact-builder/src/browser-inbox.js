@@ -25,7 +25,8 @@ function eventBody(e){
 }
 const variants={waiting:[],posted:[],accepted_by:['plugin_id'],processing_by:['plugin_id'],completed_with:['plugin_id','response_uuid'],failed_by:['plugin_id','error'],no_handler:[],ignored_by:['plugin_id'],expired:[],revoked:[]};
 function stateBody(state){check(state&&Object.hasOwn(variants,state.status),'unknown event state');const keys=variants[state.status];check(fields(state,['status',...keys])&&keys.every(k=>typeof state[k]==='string'),'invalid state');return canonical(state);}
-const stores=['events','changes','sequence'];
+export const inboxStores=['events','changes','sequence'];
+const stores=inboxStores;
 const limit=n=>{check(Number.isInteger(n)&&n>=0&&n<=4294967295,'invalid limit');return Math.min(n,100);};
 async function append(tx,id,body){
  const key='last',counter=tx.objectStore('sequence'),changes=tx.objectStore('changes');
@@ -38,22 +39,10 @@ export class BrowserInbox{
  static async open(name='ragbaz-builder-inbox-v1'){return new BrowserInbox(await openLocalDatabase(name));}
  close(){this.#db.close();}
  async receive(event){
-  const body=eventBody(event),id=event.event_uuid;
-  return transact(this.#db,stores,'readwrite',async tx=>{
-   const events=tx.objectStore('events'),old=await request(events.get(id));
-   if(old!==undefined){check(old===body,'event UUID reused with different content');return false;}
-   events.add(body,id);await append(tx,id,stateBody({status:'waiting'}));return true;
-  });
+  return transact(this.#db,stores,'readwrite',tx=>receiveInTransaction(tx,event));
  }
  async record(id,state){
-  const body=stateBody(state);check(typeof id==='string'&&uuid.test(id),'invalid UUID');
-  return transact(this.#db,stores,'readwrite',async tx=>{
-   check(await request(tx.objectStore('events').get(id))!==undefined,'unknown event');
-   // Cursor scan avoids materializing unbounded history. This pilot has a
-   // single enrolled inbox; no acknowledgements or GC are propagated remotely.
-   const exists=await new Promise((resolve,reject)=>{const r=tx.objectStore('changes').openCursor();r.onerror=()=>reject(r.error);r.onsuccess=()=>{const c=r.result;if(!c)return resolve(false);if(c.value.event_uuid===id&&c.value.body===body)return resolve(true);c.continue();};});
-   if(exists)return false;await append(tx,id,body);return true;
-  });
+  return transact(this.#db,stores,'readwrite',tx=>recordInTransaction(tx,id,state));
  }
  async replay(after='',n=100){
   const count=limit(n);check(typeof after==='string'&&(after===''||uuid.test(after)),'invalid replay cursor');if(!count)return [];
@@ -67,4 +56,17 @@ export class BrowserInbox{
   check(Number.isSafeInteger(sequence)&&sequence>0,'invalid acknowledgement');
   await transact(this.#db,['changes'],'readwrite',async tx=>{const s=tx.objectStore('changes'),c=await request(s.get(sequence));if(c&&!c.acknowledged)s.put({...c,acknowledged:true},sequence);});
  }
+}
+
+export async function receiveInTransaction(tx,event){
+ const body=eventBody(event),id=event.event_uuid;
+ const events=tx.objectStore('events'),old=await request(events.get(id));
+ if(old!==undefined){check(old===body,'event UUID reused with different content');return false;}
+ events.add(body,id);await append(tx,id,stateBody({status:'waiting'}));return true;
+}
+export async function recordInTransaction(tx,id,state){
+ const body=stateBody(state);check(typeof id==='string'&&uuid.test(id),'invalid UUID');
+ check(await request(tx.objectStore('events').get(id))!==undefined,'unknown event');
+ const exists=await new Promise((resolve,reject)=>{const r=tx.objectStore('changes').openCursor();r.onerror=()=>reject(r.error);r.onsuccess=()=>{const c=r.result;if(!c)return resolve(false);if(c.value.event_uuid===id&&c.value.body===body)return resolve(true);c.continue();};});
+ if(exists)return false;await append(tx,id,body);return true;
 }
