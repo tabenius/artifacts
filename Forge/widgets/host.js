@@ -1,2 +1,2 @@
-import {mountFleetFilePicker} from './fleet-file-picker.js';
-mountFleetFilePicker(document.getElementById('fleet'));
+import {mountFleetDashboardPicker} from './fleet-v2/widgets/fleet-dashboard-widget.js';
+mountFleetDashboardPicker(document.getElementById('fleet'));
