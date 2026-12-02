@@ -1,0 +1,17 @@
+{
+  "schema": "ragbaz.akka.runner-observation/1",
+  "repository": {
+    "forge": "github",
+    "owner": "fixture",
+    "name": "repo"
+  },
+  "observed_at": "2026-12-01T22:00:00Z",
+  "coverage": "first-page-only",
+  "availability": "unavailable",
+  "counts": {
+    "idle": 1,
+    "busy": 1,
+    "offline": 0,
+    "unknown": 0
+  }
+}
