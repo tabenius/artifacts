@@ -22,3 +22,5 @@ storage URIs, credential references, recipes or raw diagnostics. Do not select
 reports from another authorization scope. No server API, automatic poll,
 network fetch or artifact download is enabled. Files remain in tab memory.
 PIN.json identifies exact common source candidate; upstream LICENSE included.
+
+The v2 surface also accepts paired snapshots and optional runner observations; see [CI snapshots](../ci/SNAPSHOTS.md). Select original OCI inspection, CycloneDX, WeftMark evidence, Akka doctor and RebSync verification JSON explicitly. The Markdoc button prepares a static private CI comparison snapshot. No automatic publication.
