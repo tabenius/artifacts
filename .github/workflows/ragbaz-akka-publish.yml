@@ -20,6 +20,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
+    # GitHub-only: Buildx, GHCR and GitHub attestations have no local forge
+    # equivalent. Placement local must not attempt this workflow.
+    if: github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:

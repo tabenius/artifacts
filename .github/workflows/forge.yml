@@ -12,22 +12,40 @@ defaults:
 jobs:
   validate:
     # Static checks; scripts/smoke.sh is the full end-to-end test on a host.
+    # Compose and Zot container checks need Docker, which the akka host
+    # executor does not have, so those steps stay on GitHub.
+    if: >-
+      ${{ (github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local') ||
+          (github.server_url != 'https://github.com' && (vars.RAGBAZ_CI == 'local' || vars.RAGBAZ_CI == 'both')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: for f in scripts/*.sh runner/entrypoint.sh; do bash -n "$f"; done
       - run: python3 -m json.tool zot/config.json > /dev/null
-      - run: python3 -m py_compile ci/forge_ci.py ci/ci_outputs.py mirror/mirror.py
+      - run: python3 -m py_compile ci/forge_ci.py ci/ci_outputs.py ci/oci_outputs.py mirror/mirror.py
       - name: Contracts and fixtures
         run: |
           python3 -m pip install --quiet 'jsonschema==4.26.0'
           python3 -m unittest discover -s contracts -p 'test_*.py'
           python3 -m unittest discover -s ci -p 'test_*.py'
       - name: Compose file resolves with placeholder secrets
+        if: github.server_url == 'https://github.com'
         run: |
-          mkdir -p secrets && for f in forgejo-secret-key forgejo-internal-token forgejo-jwt-secret runner-secret zot-htpasswd rustfs.env runner-s3.env; do echo x > "secrets/$f"; done
+          mkdir -p secrets && for f in forgejo-secret-key forgejo-internal-token forgejo-jwt-secret runner-secret zot-htpasswd rustfs.env runner-s3.env runner-zot.env; do echo x > "secrets/$f"; done
           cp .env.example .env
           docker compose config --quiet
           docker compose --profile dind config --quiet
       - name: Zot accepts its configuration
+        if: github.server_url == 'https://github.com'
         run: docker run --rm -v "$PWD/zot/config.json:/etc/zot/config.json:ro" ghcr.io/project-zot/zot-linux-amd64:v2.1.23@sha256:b68f727fe35c1eb45b2ae91519dfb0e33192d69b5104882c3e7809b7146c4a02 verify /etc/zot/config.json
+      - name: Store static validation evidence in RustFS and Zot (local forge only)
+        if: github.server_url != 'https://github.com'
+        run: |
+          set -eu
+          mkdir -p out
+          python3 -m json.tool zot/config.json > out/zot-config.json
+          cp .env.example out/
+          printf '{"schema":"ragbaz.forge.static-validation/1","commit":"%s","compose_checked":false,"reason":"akka host executor has no Docker"}\n' "$GITHUB_SHA" > out/validation.json
+          ragbaz-ci-oci out "${{ github.repository }}:${{ github.run_id }}-${{ github.job }}" > "$RUNNER_TEMP/oci.txt"
+          cp "$RUNNER_TEMP/oci.txt" out/oci.txt
+          ragbaz-ci-outputs out

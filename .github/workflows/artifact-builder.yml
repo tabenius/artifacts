@@ -10,6 +10,11 @@ permissions:
   contents: read
 jobs:
   qualify:
+    # Same placement gate as the other fleet repositories: github (default),
+    # local (the fleet forge's akka runner) or both. See Forge/README.md.
+    if: >-
+      ${{ (github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local') ||
+          (github.server_url != 'https://github.com' && (vars.RAGBAZ_CI == 'local' || vars.RAGBAZ_CI == 'both')) }}
     runs-on: ubuntu-24.04
     env:
       TZ: UTC
@@ -66,7 +71,7 @@ jobs:
       - name: Checkout pinned WeftMark for independent evidence capture
         uses: actions/checkout@v5
         with:
-          repository: tabenius/weftmark
+          repository: ${{ github.server_url == 'https://github.com' && 'tabenius/weftmark' || 'mirrors/WeftMark' }}
           ref: ec65e611e645dfedbcc0bcc16a29b9ea24d78c74
           path: .weftmark-ci
           persist-credentials: false
@@ -89,8 +94,15 @@ jobs:
           "$wm" --json bundle verify "$evidence/changeset.bundle.json" > "$evidence/bundle-verification.json"
           git rev-parse HEAD > "$evidence/commit.txt"
           git -C .weftmark-ci rev-parse HEAD > "$evidence/weftmark-commit.txt"
+      - name: Store outputs in RustFS and Zot (local forge only)
+        if: github.server_url != 'https://github.com'
+        run: |
+          set -eu
+          ragbaz-ci-oci "$ARTIFACT_OUTPUT" "${{ github.repository }}:${{ github.run_id }}-${{ github.job }}" > "$RUNNER_TEMP/oci.txt"
+          cp "$RUNNER_TEMP/oci.txt" "$ARTIFACT_OUTPUT/oci.txt"
+          ragbaz-ci-outputs "$ARTIFACT_OUTPUT"
       - uses: actions/upload-artifact@v5
-        if: always()
+        if: always() && github.server_url == 'https://github.com'
         with:
           name: builder-alpha-releases-and-evidence
           path: ${{ runner.temp }}/artifact-releases/

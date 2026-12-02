@@ -18,6 +18,11 @@ permissions:
   contents: read
 jobs:
   portable-core:
+    # Same placement gate as the other fleet repositories: github (default),
+    # local (the fleet forge's akka runner) or both. See Forge/README.md.
+    if: >-
+      ${{ (github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local') ||
+          (github.server_url != 'https://github.com' && (vars.RAGBAZ_CI == 'local' || vars.RAGBAZ_CI == 'both')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -43,7 +48,19 @@ jobs:
           printf '{"type":"module"}\n' > "$prefix/package.json"
           "$prefix/node_modules/.bin/jco" transpile evaluations/portable-core/target/wasm32-wasip2/debug/artifact_portable_core_probe.wasm --name probe -o "$prefix/generated"
           node evaluations/portable-core/compare.mjs "$prefix/generated/probe.js"
+      - name: Store outputs in RustFS and Zot (local forge only)
+        if: github.server_url != 'https://github.com'
+        run: |
+          set -eu
+          mkdir -p out
+          cp evaluations/portable-core/Cargo.lock out/
+          cp evaluations/portable-core/target/wasm32-wasip2/debug/artifact_portable_core_probe.wasm out/
+          cp "$RUNNER_TEMP/rbq-jco/generated/probe.js" out/
+          ragbaz-ci-oci out "${{ github.repository }}:${{ github.run_id }}-${{ github.job }}" > "$RUNNER_TEMP/oci.txt"
+          cp "$RUNNER_TEMP/oci.txt" out/oci.txt
+          ragbaz-ci-outputs out
       - uses: actions/upload-artifact@v5
+        if: github.server_url == 'https://github.com'
         with:
           name: portable-core-probe
           path: |

@@ -70,14 +70,19 @@ Mirror syncs do not trigger Actions, so local runs are dispatched explicitly
 written to the local mirror first, so a failure never leaves GitHub saying
 `local` while the mirror cannot run.
 
-**Outputs in RustFS.** In a local job, `ragbaz-ci-outputs DIR` (in the runner
-image) stores every file under
+**Outputs in RustFS and Zot.** In a local job, `ragbaz-ci-outputs DIR` (in
+the runner image) stores every file under
 `s3://ci-outputs/fleet-forge/OWNER/REPO/RUN/JOB/`, checks each object's ETag
 against its bytes, and writes a `ragbaz.ci.outputs/1` manifest
-(`outputs.json`) last. On GitHub the command is absent and the step does
-nothing; use `actions/upload-artifact` there. Jobs receive the RustFS
-credentials through the runner, so local CI is for the fleet's own, trusted
-repositories (see "Isolation").
+(`outputs.json`) last. `ragbaz-ci-oci DIR REPOSITORY:TAG` pushes the same
+directory as one OCI artifact to Zot, with one layer per file and an empty
+config; the manifest is written last, so its tag means every layer was
+accepted. Zot gives tools an OCI view and referrers; RustFS keeps the flat
+objects and the completeness manifest. Both commands are no-ops when their
+endpoint environment is unset, so the same workflow step also runs on GitHub;
+use `actions/upload-artifact` there. Jobs receive the RustFS credentials and
+the Zot fleet push password through the runner, so local CI is for the fleet's
+own, trusted repositories (see "Isolation").
 
 ## Mirrors and evidence
 
@@ -262,8 +267,10 @@ move is a configuration change when Forgejo drops it.
 
 ### Isolation
 
-Local jobs hold RustFS credentials for outputs; a dedicated, bucket-scoped
-RustFS user should replace the root key before untrusted code runs here.
+Local jobs hold RustFS credentials for outputs and the Zot fleet push
+password for OCI outputs; a dedicated, bucket-scoped RustFS user and a
+repository-scoped Zot user should replace the shared keys before untrusted
+code runs here.
 
 Host-executor jobs share the runner container and its caches: use it for
 trusted repositories (the fleet's own). For untrusted code, use ephemeral
