@@ -29,3 +29,17 @@ Do not mount the checkout, token files, or entire home directory.
 Akka's `akka doctor` now emits `ragbaz.akka.doctor/1` with tool inventory,
 mount checks and reported builder image identity. A successful doctor
 invocation does not establish that a runner is registered, idle or online.
+
+For optional live Akka runner observation, on the authorized host:
+
+```sh
+python3 Forge/ci/runner_observation.py github tabenius/artifacts > runners.json
+python3 Forge/ci/runner_observation.py fleet-forge mirrors/artifacts > local-runners.json
+```
+
+This queries the repository's visible runners (GitHub or Forgejo API), using
+only the first page of up to 100. Counts refer to explicitly Akka-labelled
+runners in that page; no runner names, IDs, registration tokens or arbitrary
+labels are emitted. The runner read endpoint can require permissions beyond
+workflow reads; an access failure stays unavailable. Do not broaden tokens
+merely to show this widget. Provider responses are not scheduling guarantees.
