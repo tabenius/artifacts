@@ -101,9 +101,51 @@ def emit(value, args):
             print(paint(line, role, args.theme))
 
 
+def attention_lines(value):
+    """Group by severity, worst first, and never print a false all-clear."""
+    order = ("action-required", "degraded", "info")
+    counts = {s: sum(1 for i in value["items"] if i["severity"] == s) for s in order}
+    unchecked = [s for s in value["sources"] if s["availability"] != "available"]
+    head = (f'{value["observed_at"]} · '
+            + " · ".join(f"{counts[s]} {s.replace('-', ' ')}" for s in order)
+            + (f' · {value["new_since_last_visit"]} new since last visit' if value.get("new_since_last_visit") else ""))
+    state = ("All configured checks ran." if value["complete"]
+             else "Incomplete: " + ", ".join(f'{s["id"]} ({s.get("reason") or "unavailable"})' for s in unchecked))
+    lines = [head, state]
+    if not value["items"]:
+        lines.append("Nothing needs you right now." if value["complete"]
+                     else "Nothing was reported, but the feed is incomplete — not an all-clear.")
+        return lines
+    for severity in order:
+        group = [i for i in value["items"] if i["severity"] == severity]
+        if not group:
+            continue
+        lines += ["", severity.replace("-", " ").upper()]
+        for entry in group:
+            lines.append(f'  {entry["title"]}  [{entry["kind"]}]')
+            if entry.get("why"):
+                lines.append(f'    why: {entry["why"]}')
+            if entry.get("consequence"):
+                lines.append(f'    if ignored: {entry["consequence"]}')
+            if entry.get("action"):
+                lines.append(f'    next: {entry["action"]}')
+            meta = [f'{k}: {entry[k]}' for k in ("owner", "source", "first_seen") if entry.get(k)]
+            if meta:
+                lines.append("    " + " · ".join(meta))
+    return lines
+
+
 def human_lines(value, command):
     if not isinstance(value, dict):
         return None
+    if command == "attention" and "items" in value:
+        return attention_lines(value)
+    if command == "credentials" and "records" in value:
+        lines = ["%s · %s" % (value["observed_at"], value.get("note", ""))]
+        for r in value["records"]:
+            state = "revoked" if r.get("revoked_at") else (r.get("expires_at") or "no expiry recorded")
+            lines.append(f'{r["id"]:28} {r.get("owner", "?"):24} {state}')
+        return lines if len(lines) > 1 else lines + ["No credential metadata recorded yet."]
     if "recommendations" in value:
         return [f'{value["mode"]} · {value["observed_at"]}'] + [
             f"{i}. {item}" for i, item in enumerate(value["recommendations"], 1)]

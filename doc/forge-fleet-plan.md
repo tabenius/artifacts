@@ -63,6 +63,18 @@ fish/bash completion; and a shared fleet vocabulary in prose and JSON Schema.
    metrics series and a graph, exercise offline cache behavior and both
    completion syntaxes. Record results and remaining operational gaps in this
    plan; distinguish implemented, tested, deployed and observed.
+7. **Attention inbox (`forge attention`).** One bounded, provider-neutral
+   document (`ragbaz.fleet.attention/1`) says what needs a person: sites that do
+   not answer, credentials nearing expiry or revocation, non-running forge
+   services and recorded CI failures. Each item carries severity
+   (action required / degraded / informational), what was observed, why it is
+   shown, the consequence of inaction, the safest next action, the authoritative
+   source and freshness. Dash Home and the shared operator views render the same
+   document through `mountAttentionInbox`; widget badges show the most serious
+   count, and the Handoffs menu shows arrivals since the last visit. An
+   unavailable check is never rendered as an all-clear. Credentials are recorded
+   as metadata only (owner, purpose, expiry, rotation, a reference); values stay
+   with the issuer or in OpenBao's KV and are refused by the recorder.
 
 ## Operational boundaries
 

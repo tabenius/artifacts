@@ -9,6 +9,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT, STATE, now, run, observation, emit, atomic_json
+import attention
 import metrics
 import upstream
 
@@ -153,6 +154,23 @@ def parser():
     g.add_argument("--scope", choices=("containers", "processes"), default="containers")
     o = sub.add_parser("ontology", help="inspect definitions or validate an inventory")
     o.add_argument("--validate", type=Path)
+    a = sub.add_parser("attention", help="F: what needs a person, why, and the safest next action")
+    a.add_argument("--no-sites", action="store_true", help="skip the public site probes")
+    a.add_argument("--output", type=Path, help="also write the document here for a feed host")
+    cred = sub.add_parser("credentials", help="record credential metadata (never values)")
+    cred_actions = cred.add_subparsers(dest="action", required=True)
+    cred_actions.add_parser("list", help="recorded metadata and the next due date")
+    r = cred_actions.add_parser("record", help="record or replace one credential's metadata")
+    r.add_argument("--id", required=True)
+    r.add_argument("--name")
+    r.add_argument("--owner", required=True)
+    r.add_argument("--purpose", required=True)
+    r.add_argument("--location", help="reference such as openbao:secret/data/cloudflare")
+    r.add_argument("--expires", help="ISO date the issuer enforces")
+    r.add_argument("--warn-days", type=int, default=14)
+    r.add_argument("--rotation-days", type=int)
+    v = cred_actions.add_parser("revoke", help="mark one credential revoked, keeping the record")
+    v.add_argument("id")
     c = sub.add_parser("completion", help="emit bash or fish completion")
     c.add_argument("shell", choices=("bash", "fish"))
     ci = sub.add_parser("ci", help="invoke forge_ci (writes only on explicit write commands)", add_help=False)
@@ -242,6 +260,23 @@ def main(argv=None):
             value = status()
         elif args.command == "upstream":
             value = upstream.report(args.online)
+        elif args.command == "attention":
+            value = attention.check(include_sites=not args.no_sites)
+            if args.output:
+                atomic_json(args.output, value)
+        elif args.command == "credentials":
+            if args.action == "list":
+                value = {"schema": "ragbaz.forge.credentials/1", "observed_at": now(),
+                         "records": attention.credential_records(),
+                         "note": "Metadata only; values stay with the issuer or in OpenBao KV."}
+            elif args.action == "record":
+                value = attention.record_credential({
+                    "id": args.id, "name": args.name, "owner": args.owner,
+                    "purpose": args.purpose, "location": args.location,
+                    "expires_at": args.expires, "warn_days": args.warn_days,
+                    "rotation_days": args.rotation_days})
+            else:
+                value = attention.revoke_credential(args.id)
         elif args.command == "motd":
             value = motd(args.online)
             atomic_json(STATE / "motd.json", value)

@@ -7,10 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import attention
 import common
 import forge
 import metrics
@@ -142,6 +144,99 @@ class OperationsTests(unittest.TestCase):
             metrics.graph(path, rows)
             ET.parse(path)
             self.assertIn("&lt;test&gt;", path.read_text())
+
+    def test_attention_item_refuses_unknown_severity_and_bounds_text(self):
+        with self.assertRaises(ValueError):
+            attention.item("catastrophe", "k", "t")
+        with self.assertRaises(ValueError):
+            attention.item("info", "k", "")
+        entry = attention.item("degraded", "site-unavailable", "x" * 500,
+                               why="w" * 900, source="https://example.test/")
+        self.assertEqual(len(entry["title"]), 200)
+        self.assertEqual(len(entry["why"]), 400)
+        self.assertEqual(entry["severity"], "degraded")
+
+    def test_attention_is_never_all_clear_without_every_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            attention.SEEN = Path(tmp) / "attention.json"
+            doc = attention.check(probe_impl=lambda url: (True, "HTTP 200"),
+                                  runtime=[], records=[], persist=False, include_sites=False)
+        self.assertFalse(doc["complete"])
+        self.assertEqual(doc["sources"][0]["reason"], "skipped")
+        self.assertEqual(doc["items"], [])
+        self.assertIn("not an all-clear", "\n".join(common.human_lines(doc, "attention")))
+
+    def test_attention_reports_a_down_site_and_keeps_first_seen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            attention.SEEN = Path(tmp) / "attention.json"
+            attention.SITES = Path(tmp) / "sites.json"
+            attention.SITES.write_text(json.dumps([
+                {"id": "a", "url": "https://a.test/", "title": "A"},
+                {"id": "b", "url": "https://b.test/", "title": "B"}]))
+            down = lambda url: (False, "HTTP 523")
+            first = attention.check(probe_impl=down, runtime=[], records=[])
+            self.assertEqual(first["complete"], True)
+            self.assertEqual(first["new_since_last_visit"], 2)
+            self.assertEqual([i["kind"] for i in first["items"]], ["site-unavailable"] * 2)
+            self.assertTrue(all(i["severity"] == "action-required" for i in first["items"]))
+            second = attention.check(probe_impl=down, runtime=[], records=[])
+            self.assertEqual(second["new_since_last_visit"], 0)
+            self.assertEqual([i["first_seen"] for i in second["items"]],
+                             [i["first_seen"] for i in first["items"]])
+
+    def test_credentials_warn_from_metadata_alone(self):
+        at = datetime(2026, 12, 3, tzinfo=timezone.utc)
+        records = [
+            {"id": "soon", "name": "Cloudflare token", "owner": "fleet",
+             "expires_at": "2026-12-08T00:00:00+00:00", "warn_days": 14},
+            {"id": "gone", "owner": "fleet", "expires_at": "2026-11-01T00:00:00+00:00"},
+            {"id": "quiet", "owner": "fleet", "expires_at": "2027-06-01T00:00:00+00:00"},
+            {"id": "revoked", "owner": "fleet", "expires_at": "2027-06-01T00:00:00+00:00",
+             "revoked_at": "2026-11-20T00:00:00+00:00"},
+            {"id": "bare", "owner": "fleet"},
+        ]
+        items, source = attention.credential_items(records, at=at)
+        by_id = {i["id"]: i for i in items}
+        self.assertEqual(source["checked"], 5)
+        self.assertEqual(by_id["credential-soon"]["severity"], "degraded")
+        self.assertIn("5 days", by_id["credential-soon"]["title"])
+        self.assertEqual(by_id["credential-gone"]["severity"], "action-required")
+        self.assertEqual(by_id["credential-revoked"]["severity"], "action-required")
+        self.assertEqual(by_id["credential-bare"]["severity"], "degraded")
+        self.assertNotIn("credential-quiet", by_id)
+        self.assertNotIn("token\"]", json.dumps(items))
+
+    def test_credential_metadata_refuses_values(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            attention.CREDENTIALS = Path(tmp) / "credentials.json"
+            with self.assertRaises(ValueError):
+                attention.record_credential({"id": "cf", "owner": "fleet", "purpose": "deploy",
+                                             "token": "do-not-store"})
+            with self.assertRaises(ValueError):
+                attention.record_credential({"id": "cf", "owner": "fleet", "purpose": "deploy",
+                                             "Secret": "x"})
+            saved = attention.record_credential({"id": "cf", "owner": "fleet", "purpose": "deploy",
+                                                 "location": "openbao:secret/data/cloudflare",
+                                                 "expires_at": "2027-01-01"})
+            self.assertEqual(saved["expires_at"], "2027-01-01T00:00:00+00:00")
+            self.assertEqual(attention.CREDENTIALS.stat().st_mode & 0o777, 0o600)
+            self.assertNotIn("do-not-store", attention.CREDENTIALS.read_text())
+            self.assertEqual(attention.revoke_credential("cf")["revoked_at"] is not None, True)
+
+    def test_service_items_ignore_one_shot_success_but_flag_real_failures(self):
+        runtime = [
+            {"service": "forgejo", "state": "running", "status": "Up 3 hours (healthy)"},
+            {"service": "register", "state": "exited", "status": "Exited (0) 2 hours ago"},
+            {"service": "runner", "state": "exited", "status": "Exited (2) 1 hour ago"},
+            {"service": "mirror", "state": "paused", "status": "Up 1 hour (Paused)"},
+        ]
+        items, source = attention.service_items(runtime)
+        self.assertEqual(source["checked"], 4)
+        by_title = {i["title"]: i for i in items}
+        self.assertEqual(by_title["runner is exited (exit 2)"]["severity"], "action-required")
+        self.assertEqual(by_title["mirror is paused"]["severity"], "degraded")
+        self.assertNotIn("forgejo is running", by_title)
+        self.assertFalse(any("register" in i["id"] for i in items))
 
     def test_json_and_mono_have_no_escape_codes(self):
         script = str(common.ROOT / "Forge/ops/forge.py")
