@@ -115,7 +115,7 @@ def site_items(probe_impl=probe):
             "action-required", "site-unavailable", title, ident=f'site-{site["id"]}',
             why="A public check of this site did not receive a successful response.",
             consequence="Visitors see an error page until the server or route is restored.",
-            action="Open the source link, confirm the last verified release, then restore or roll it back.",
+            action="Open the source link, check whether the origin host is reachable, then restore it or publish the content elsewhere.",
             source=site["url"], owner=site.get("owner")))
     source = {"id": "sites", "availability": "available" if checked else "unavailable",
               "checked": checked, "reason": failures[0] if failures else None}
