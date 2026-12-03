@@ -1,0 +1,96 @@
+name: render-image
+# DRAFT: qualifies the renderer image, then publishes it and the OCI archive.
+# Not yet enabled on the Forge instance; the labels below are the GitHub ones
+# that Forge maps onto akka (see Forge/runner/config.yml).
+on:
+  pull_request:
+    paths: ['render/**', '.github/workflows/render-image.yml']
+  push:
+    branches: [main]
+    paths: ['render/**', '.github/workflows/render-image.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  attestations: write
+concurrency:
+  group: render-image-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify the vendored source archive before building anything
+        run: |
+          set -eu
+          cd render
+          sha=$(sha256sum vendor/ragbaz-common-0fdff6e.tar.gz | cut -d' ' -f1)
+          grep -q "$sha" contract.json || { echo "archive drift: $sha" >&2; exit 1; }
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (loads locally; no push yet)
+        uses: docker/build-push-action@v6
+        with:
+          context: render
+          platforms: linux/amd64
+          load: true
+          provenance: false
+          tags: ragbaz-render:ci
+      - name: Render the fixture twice; identical output or fail
+        run: |
+          set -eu
+          work=$(mktemp -d)
+          flags="--rm --network=none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m
+                 --security-opt no-new-privileges:true --cap-drop ALL"
+          docker run $flags -v "$work:$work" ragbaz-render:ci \
+            --input /opt/render/tests/fixture.md --output "$work/a.html" -v
+          docker run $flags -v "$work:$work" ragbaz-render:ci \
+            --input /opt/render/tests/fixture.md --output "$work/b.html"
+          cmp "$work/a.html" "$work/b.html"
+          test -s "$work/a.html"
+      - name: Refuse when the renderer would escape its mounts
+        run: |
+          set -eu
+          ! docker run --rm --network=none --read-only --tmpfs /tmp:rw,size=256m \
+              -v "$PWD/render:/in:ro" ragbaz-render:ci \
+              --input /in/tests/fixture.md --output /in/should-not-write.html
+      - name: Export the archive and its sidecar
+        run: |
+          set -eu
+          docker save -o render.oci ragbaz-render:ci
+          node -e '
+            const {readFileSync,writeFileSync}=require("node:fs");
+            const {createHash}=require("node:crypto");
+            const bytes=readFileSync("render.oci");
+            const contract=JSON.parse(readFileSync("render/contract.json","utf8"));
+            writeFileSync("render.oci.json", JSON.stringify({
+              schema:"ragbaz.render-artifact/1",
+              archiveSHA256:createHash("sha256").update(bytes).digest("hex"),
+              archiveBytes:bytes.length,
+              renderer:contract.renderer,
+              contract:contract.schema,
+              builtAt:new Date().toISOString(),
+            },null,2)+"\n");'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-oci
+          path: |
+            render.oci
+            render.oci.json
+          retention-days: 14
+      - name: Publish on main
+        if: github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: render
+          platforms: linux/amd64
+          push: true
+          provenance: true
+          sbom: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/ragbaz-render:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/ragbaz-render:latest

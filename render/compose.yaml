@@ -1,0 +1,33 @@
+# A human-facing way to run the renderer without remembering the mount policy.
+#
+#   WORK_DIR=/abs/dir INPUT=/abs/dir/Draft.md docker compose run --rm render
+#
+# The image cannot fetch (network_mode: none), cannot write outside WORK_DIR
+# and /tmp (read_only rootfs), and runs as you (userns_mode: keep-id).
+# rbq does not use this file; it passes the same flags directly.
+name: ragbaz-render
+services:
+  render:
+    image: ${RENDER_IMAGE:?run ./build.sh first, then export RENDER_IMAGE}
+    platform: linux/amd64
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m
+    network_mode: none
+    ipc: none
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    userns_mode: keep-id
+    working_dir: ${WORK_DIR:?set WORK_DIR to the directory holding the document}
+    volumes:
+      - type: bind
+        source: ${WORK_DIR}
+        target: ${WORK_DIR}
+        bind: {create_host_path: false}
+    command:
+      - --input
+      - ${INPUT:?set INPUT to the absolute Markdown path}
+      - --meta
+      - ${META:-sci-tufte}

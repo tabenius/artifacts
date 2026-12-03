@@ -1,0 +1,3 @@
+# Installed from package-lock.json; never part of the capsule's reviewed content.
+node_modules/
+dist/

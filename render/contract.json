@@ -1,0 +1,25 @@
+{
+  "schema": "ragbaz.render-container/1",
+  "name": "ragbaz-render",
+  "entrypoint": ["node", "/opt/render/entrypoint.mjs"],
+  "meta": [
+    { "id": "sci-tufte", "surface": "markdoc-ragbaz-sci-tufte", "format": "html" },
+    { "id": "heartfulness", "surface": "heartfulness", "format": "html" },
+    { "id": "aether-prima-materia", "surface": "aether-prima-materia", "format": "html" },
+    { "id": "aether-sun-and-moon", "surface": "aether-sun-and-moon", "format": "html" },
+    { "id": "aether-blackening", "surface": "aether-blackening", "format": "html" }
+  ],
+  "renderer": {
+    "repository": "tabenius/ragbaz-common",
+    "commit": "0fdff6ed603a7bced20ac6f317ed08fbd305b184",
+    "archiveSHA256": "c1742a347b1a75e4785f41d32a737ea0826e01d10f3d1107bd5fb655e2067f84"
+  },
+  "io": {
+    "input": "--input",
+    "output": "--output",
+    "stdout": "-",
+    "diagnostics": "stderr"
+  },
+  "network": "none",
+  "writes": ["--output", "temporary files in the output directory", "/tmp"]
+}
