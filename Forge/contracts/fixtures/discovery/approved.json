@@ -1,0 +1,17 @@
+{
+  "origin": "https://discovery.example.test",
+  "pages": {
+    "https://discovery.example.test/products/example-sync/": {
+      "file": "products/example-sync/index.html",
+      "software_type": "SoftwareApplication"
+    }
+  },
+  "sitemaps": {
+    "https://discovery.example.test/sitemap.xml": "sitemap.xml",
+    "https://discovery.example.test/products/sitemap.xml": "products/sitemap.xml"
+  },
+  "schemas": {
+    "https://discovery.example.test/schemas/product/v1/schema.json": "schemas/product/v1/schema.json"
+  },
+  "references": ["https://source.example.test/example-sync"]
+}
