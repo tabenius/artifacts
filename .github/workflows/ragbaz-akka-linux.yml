@@ -21,6 +21,25 @@ jobs:
       - run: python3 -m unittest discover -s tests -p 'test_*.py'
       - run: for f in *.sh recipes/*.sh sbom/*.sh scripts/*.sh tests/*.sh; do bash -n "$f"; done
       - run: python3 -m py_compile akka.py sbom/akka_sbom.py
+      - name: Store outputs in RustFS and Zot (local forge only)
+        if: github.server_url != 'https://github.com'
+        run: |
+          set -eu
+          out="$RUNNER_TEMP/akka-unit"
+          mkdir -p "$out"
+          python3 -m unittest discover -s tests -p 'test_*.py' > "$out/unittest.log" 2>&1
+          for f in *.sh recipes/*.sh sbom/*.sh scripts/*.sh tests/*.sh; do bash -n "$f"; done
+          echo passed > "$out/bash-syntax.txt"
+          python3 -m py_compile akka.py sbom/akka_sbom.py
+          echo passed > "$out/py-compile.txt"
+          python3 - "$GITHUB_SHA" "$out/unit-results.json" <<'PY'
+          import json,sys
+          with open(sys.argv[2], 'w') as f:
+              json.dump({'schema':'ragbaz.akka.unit/1', 'commit':sys.argv[1], 'status':'passed'}, f, indent=2)
+          PY
+          ragbaz-ci-oci "$out" "${{ github.repository }}:${{ github.run_id }}-${{ github.job }}" > "$RUNNER_TEMP/oci.txt"
+          cp "$RUNNER_TEMP/oci.txt" "$out/oci.txt"
+          ragbaz-ci-outputs "$out"
   core-image:
     # Build the core target and exercise it through its real mounts. On main,
     # ragbaz-akka-publish builds, smoke-tests and pushes instead. Docker is
