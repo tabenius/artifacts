@@ -121,6 +121,12 @@ Actions on for a repository that opts into local CI.
 
 See [local fleet observations](widgets/README.md) for shared read-only widgets for CI runs, placement, mirrors, outputs and Akka build provenance.
 
+The [public discovery plan](docs/PUBLIC-DISCOVERY-PLAN.md) connects product
+records, public pages and schemas to Forge release evidence. Run
+`bash Forge/scripts/check-discovery.sh` from the repository root to exercise
+the synthetic publication fixture. The [local OpenCode handoff](docs/OPENCODE-DISCOVERY-HANDOFF.md)
+shows how to test a prepared site bundle and compare CI runs.
+
 ## Contracts
 
 [`contracts/forge-ci.v1.schema.json`](contracts/forge-ci.v1.schema.json)

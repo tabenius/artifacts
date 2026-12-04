@@ -1,0 +1,9 @@
+# Example Sync
+
+> Synthetic product documentation for the Forge discovery check.
+
+## Documentation
+
+- [Example Sync](https://discovery.example.test/products/example-sync/): Product and platform.
+- [Product schema](https://discovery.example.test/schemas/product/v1/schema.json): Versioned validation contract.
+- [Source repository](https://source.example.test/example-sync): Approved external reference.

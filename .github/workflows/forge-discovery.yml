@@ -1,0 +1,49 @@
+name: Forge public discovery preflight
+
+on:
+  push:
+    paths:
+      - 'Forge/ci/*discovery*'
+      - 'Forge/contracts/fixtures/discovery/**'
+      - 'Forge/scripts/check-discovery.sh'
+      - 'Forge/docs/*DISCOVERY*'
+      - '.github/workflows/forge-discovery.yml'
+  pull_request:
+    paths:
+      - 'Forge/ci/*discovery*'
+      - 'Forge/contracts/fixtures/discovery/**'
+      - 'Forge/scripts/check-discovery.sh'
+      - 'Forge/docs/*DISCOVERY*'
+      - '.github/workflows/forge-discovery.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    if: >-
+      (github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local') ||
+      (github.server_url != 'https://github.com' && github.event_name != 'pull_request' &&
+       (vars.RAGBAZ_CI == 'local' || vars.RAGBAZ_CI == 'both'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test discovery checks
+        run: python3 -m unittest discover -s Forge/ci -p 'test_discovery.py'
+      - name: Record synthetic fixture evidence
+        run: |
+          mkdir -p discovery-evidence
+          bash Forge/scripts/check-discovery.sh > discovery-evidence/discovery-check.json
+      - name: Retain fixture report on GitHub
+        if: github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovery-fixture
+          path: discovery-evidence/discovery-check.json
+          if-no-files-found: error
+      - name: Retain fixture report on the local Forge
+        if: github.server_url != 'https://github.com'
+        run: ragbaz-ci-outputs discovery-evidence
