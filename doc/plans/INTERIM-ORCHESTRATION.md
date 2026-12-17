@@ -1,9 +1,10 @@
 # Interim agentic orchestration — near-term, while the fleet is reconstructed
 
-Status: **proposal for three-party ratification (maintainer · Claude · Codex).** Temporary.
+Status: **adopted (interim) — ratified by the maintainer, 2026-12-17.** Temporary.
 These rules hold only while the native coordination backends are down or partial, and fold
 back into `tabenius/WeftMark/AGENTS.md` + native WeftMark/Frog the moment they are running
 again. Review by **2027-01-15** or when the gateway + ledger return, whichever is first.
+Codex is asked to acknowledge on PR #21; adoption does not wait on it.
 
 Interim home: `doc/plans/`, artifacts repo, until a durable store exists in rbq / rebsync / r2.
 
