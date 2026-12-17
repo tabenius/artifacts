@@ -1,0 +1,23 @@
+{
+  "schema": "ragbaz.context.v1",
+  "scope": {
+    "kind": "repo",
+    "id": "self"
+  },
+  "records": [
+    {
+      "id": "plan-directory",
+      "revision": 1,
+      "kind": "convention",
+      "state": "accepted",
+      "assertion": {
+        "subject": "repo:self",
+        "predicate": "planning.directory",
+        "value": "doc/plans/",
+        "asserted_by": "repo:maintainers",
+        "origin": "project_document",
+        "source_ref": "AGENTS.md"
+      }
+    }
+  ]
+}

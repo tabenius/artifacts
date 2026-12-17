@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Public repository defaults only",
+  "allOf": [
+    {
+      "$ref": "context.v1.schema.json"
+    },
+    {
+      "properties": {
+        "scope": {
+          "properties": {
+            "kind": {
+              "const": "repo"
+            },
+            "id": {
+              "const": "self"
+            }
+          }
+        },
+        "records": {
+          "items": {
+            "properties": {
+              "kind": {
+                "const": "convention"
+              },
+              "state": {
+                "const": "accepted"
+              },
+              "assertion": {
+                "properties": {
+                  "origin": {
+                    "const": "project_document"
+                  },
+                  "source_ref": {
+                    "const": "AGENTS.md"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
