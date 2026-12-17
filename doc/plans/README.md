@@ -15,7 +15,8 @@ directory points at it.
 | `PROVENANCE-ENVELOPE.md` | the shared `provenance.edge.v1` envelope — the common wire shape the others build on |
 | `PROVENANCE-CROSS-BOUNDARY.md` | provenance for code that moves between repos / branches off into another project |
 | `PROVENANCE-ALTITUDES.md` | draft → plan → task → change set → set ancestry (both §7 decisions resolved) |
-| `DRAFT-PAD.md` | the Dash draft pad: authoring home for drafts, shareable links, convert-to-conversation, NDA |
+| `PIECES-EDITOR.md` | the pieces editor (authoring home for drafts): attachments, inline refs, per-viewer permission resolution, share/convert/NDA |
+| `DASH-UX.md` | ground-up Dash UX vision: one-graph/many-aspects projection engine, the aspects, principles, migration |
 | `HYPOMNEMA-MOVE.md` | mneme MVH v2 — quiesce-and-handoff session move semantics |
 
 ## Status
