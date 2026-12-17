@@ -1,0 +1,799 @@
+<title>Dash aspect shell</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<meta name="claude:search" content="A clickable prototype of the RAGBAZ Dash operations UI for governed agentic orchestration. Aspects — Fleet, Spine, Lineage, Governance, Evidence, Containment, Board, Pieces, Timeline — are projections over one provenance graph. This build adds settings: accessibility and colorblind themes, three verbosity levels, language and time zone, a legend with keyboard hotkeys, breadcrumbs and back, vertical/horizontal splits with a draggable resizer and pane swap, a CSS-source and visual UI profile editor, and a Frog-projection Kanban board.">
+<style>
+  /* Layout: a reconfigurable control-room shell — command bar, breadcrumb strip, left aspect rail,
+     a stage of one or two resizable panes (V or H split), and overlays for detail, settings,
+     legend and a CSS-source-first profile editor. */
+  :root{
+    --bg:#f4f5f8; --surface:#ffffff; --surface-2:#eef0f5; --sunken:#e7e9f0;
+    --fg:#1a1c23; --fg-dim:#565b6b; --fg-faint:#8a90a2;
+    --line:#d9dce5; --line-strong:#c2c6d4;
+    --accent:#5b4bd6; --accent-dim:#ded9fa; --accent-fg:#ffffff;
+    --good:#1f9254; --good-bg:#dcf2e5; --run:#2563c9; --run-bg:#dbe8fb;
+    --warn:#b5720a; --warn-bg:#faeccd; --crit:#c0352f; --crit-bg:#fadedb;
+    --mute:#6b7180; --mute-bg:#e4e6ee; --sec:#8338a8; --sec-bg:#f0ddf7;
+    --radius:10px; --radius-sm:7px;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:"Inter",system-ui,sans-serif; --head:"Space Grotesk","Inter",system-ui,sans-serif;
+    --shadow:0 1px 2px rgba(20,22,35,.06),0 8px 24px rgba(20,22,35,.08);
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#0e0f15; --surface:#171923; --surface-2:#1e212d; --sunken:#12141c;
+    --fg:#eceef5; --fg-dim:#a4a9bb; --fg-faint:#6e7489;
+    --line:#2a2e3c; --line-strong:#3a3f52;
+    --accent:#8f82f2; --accent-dim:#2a2556; --accent-fg:#0e0f15;
+    --good:#4cc585; --good-bg:#15321f; --run:#6aa1f5; --run-bg:#132542;
+    --warn:#e0a53f; --warn-bg:#3a2b0e; --crit:#ef6b63; --crit-bg:#3a1512;
+    --mute:#8a90a2; --mute-bg:#242734; --sec:#c98fe4; --sec-bg:#2d1639;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.45); color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#0e0f15; --surface:#171923; --surface-2:#1e212d; --sunken:#12141c;
+    --fg:#eceef5; --fg-dim:#a4a9bb; --fg-faint:#6e7489;
+    --line:#2a2e3c; --line-strong:#3a3f52;
+    --accent:#8f82f2; --accent-dim:#2a2556; --accent-fg:#0e0f15;
+    --good:#4cc585; --good-bg:#15321f; --run:#6aa1f5; --run-bg:#132542;
+    --warn:#e0a53f; --warn-bg:#3a2b0e; --crit:#ef6b63; --crit-bg:#3a1512;
+    --mute:#8a90a2; --mute-bg:#242734; --sec:#c98fe4; --sec-bg:#2d1639;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.45); color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);
+    font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;overflow:hidden}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:60}
+  h1,h2,h3{font-family:var(--head);font-weight:600;margin:0;letter-spacing:-.01em}
+  button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+  .mono{font-family:var(--mono)} .hk{color:var(--accent);text-decoration:underline;text-underline-offset:2px;font-weight:700}
+  .app{display:flex;flex-direction:column;height:100%}
+
+  .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--surface);
+    border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;
+    padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px))}
+  .brand{display:flex;align-items:center;gap:9px;font-family:var(--head);font-weight:600;font-size:16px}
+  .logo{width:22px;height:22px;border-radius:6px;background:conic-gradient(from 210deg,var(--accent),#b5a6ff 55%,var(--accent));box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+  .ws-tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .ws-tab{border:1px solid transparent;background:transparent;color:var(--fg-dim);padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+  .ws-tab:hover{background:var(--surface-2)}
+  .ws-tab[aria-selected="true"]{background:var(--accent-dim);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+  .bar-spacer{flex:1}
+  .clock{font-family:var(--mono);font-size:12px;color:var(--fg-faint);white-space:nowrap}
+  .palette-btn{display:flex;align-items:center;gap:8px;background:var(--sunken);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--fg-faint);font-size:12.5px;min-width:0}
+  .palette-btn kbd,.kbd{font-family:var(--mono);font-size:11px;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--fg-dim)}
+  .ctl{display:flex;align-items:center;gap:7px}
+  .iconbtn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--fg);font-size:13px;line-height:1}
+  .iconbtn:hover{background:var(--surface-2)}
+  select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 26px 6px 9px;color:var(--fg);font-size:12.5px;appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--fg-faint) 50%),linear-gradient(135deg,var(--fg-faint) 50%,transparent 50%);
+    background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+
+  .crumbs{display:flex;align-items:center;gap:7px;padding:7px max(16px,env(safe-area-inset-left,0px));
+    background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--fg-faint);flex-wrap:wrap}
+  .crumb{color:var(--fg-dim)} .crumb.cur{color:var(--fg);font-weight:600}
+  .crumb-sep{color:var(--fg-faint)}
+  .backbtn{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:12px;color:var(--fg-dim)}
+  .backbtn:disabled{opacity:.4;cursor:default}
+
+  .body{flex:1;display:flex;min-height:0}
+  .rail{width:200px;flex:0 0 200px;background:var(--surface);border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+  .rail-h{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-faint);padding:8px 10px 5px}
+  .aspect-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);padding:8px 10px;color:var(--fg-dim);font-weight:500}
+  .aspect-btn:hover{background:var(--surface-2);color:var(--fg)}
+  .aspect-btn[aria-current="true"]{background:var(--accent-dim);color:var(--accent);font-weight:600}
+  .aspect-btn .ico{width:17px;text-align:center;flex:0 0 17px}
+  .aspect-btn .ct{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--fg-faint)}
+  .aspect-btn[aria-current="true"] .ct{color:var(--accent)}
+  .rail-foot{margin-top:auto;padding:10px;border-top:1px solid var(--line);font-size:11px;color:var(--fg-faint);line-height:1.5}
+
+  .stage{flex:1;min-width:0;display:flex;overflow:hidden}
+  .stage.h{flex-direction:column}
+  .pane{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;flex:1 1 0}
+  .resizer{flex:0 0 7px;background:var(--line);cursor:col-resize;position:relative}
+  .stage.h .resizer{cursor:row-resize}
+  .resizer::after{content:"";position:absolute;inset:0;margin:auto;width:3px;height:30px;background:var(--line-strong);border-radius:3px}
+  .stage.h .resizer::after{width:30px;height:3px}
+  .pane-head{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+  .pane-head h2{font-size:15px} .pane-head .sub{font-size:12px;color:var(--fg-faint)}
+  .pane-head .pane-actions{margin-left:auto;display:flex;gap:6px}
+  .pane-body{flex:1;overflow:auto;padding:14px 16px;padding-left:max(16px,env(safe-area-inset-left,0px))}
+
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 7px}
+  .p-good{color:var(--good);background:var(--good-bg)} .p-run{color:var(--run);background:var(--run-bg)}
+  .p-warn{color:var(--warn);background:var(--warn-bg)} .p-crit{color:var(--crit);background:var(--crit-bg)}
+  .p-mute{color:var(--mute);background:var(--mute-bg)} .p-sec{color:var(--sec);background:var(--sec-bg)}
+  .p-accent{color:var(--accent);background:var(--accent-dim)}
+  .ref{font-family:var(--mono);font-size:11.5px;color:var(--fg-dim);background:var(--sunken);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+
+  .grid{display:grid;gap:10px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;text-align:left;width:100%;transition:border-color .12s,box-shadow .12s}
+  button.card:hover{border-color:var(--line-strong);box-shadow:var(--shadow)}
+  .card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .card-top{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+  .card-top .title{font-weight:600;font-family:var(--head);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--fg-dim);align-items:center}
+  .card-meta b{color:var(--fg);font-weight:600}
+  .stripe{border-left:3px solid var(--line)}
+  .s-good{border-left-color:var(--good)} .s-run{border-left-color:var(--run)} .s-warn{border-left-color:var(--warn)}
+  .s-crit{border-left-color:var(--crit)} .s-mute{border-left-color:var(--mute)} .s-sec{border-left-color:var(--sec)}
+  .rowlist{display:flex;flex-direction:column;gap:7px}
+  .row{display:flex;align-items:center;gap:11px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 12px;text-align:left;width:100%}
+  button.row:hover{border-color:var(--line-strong)}
+  .row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .sub{font-size:11.5px;color:var(--fg-faint)}
+  .bignum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .tile{flex:1;min-width:120px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+  .tile .n{font-family:var(--head);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+  .tile .l{font-size:11.5px;color:var(--fg-faint);margin-top:2px}
+  .hint{font-size:12px;color:var(--fg-faint);margin:2px 0 12px}
+  .sectionh{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-faint);margin:16px 0 8px}
+  .redact{display:flex;align-items:center;gap:9px;background:var(--sunken);border:1px dashed var(--line-strong);border-radius:var(--radius-sm);padding:10px 12px;color:var(--fg-faint);font-size:12.5px}
+  .banner{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--fg-dim);background:var(--sunken);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px;margin-bottom:12px;flex-wrap:wrap}
+
+  /* board / kanban */
+  .board{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+  .lane{flex:0 0 200px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:10px;display:flex;flex-direction:column;gap:8px}
+  .lane-h{font-size:12px;font-weight:600;color:var(--fg-dim);display:flex;justify-content:space-between;text-transform:capitalize}
+  .lane-h .c{font-family:var(--mono);color:var(--fg-faint)}
+  .kcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 11px;text-align:left;width:100%}
+  .kcard:hover{border-color:var(--line-strong)}
+  .kcard .t{font-weight:600;font-size:12.5px;margin-bottom:4px}
+  .kcard .n{font-size:11px;color:var(--fg-faint)}
+
+  /* lineage svg */
+  .lin-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+  svg .edge{stroke:var(--line-strong);stroke-width:1.5;fill:none} svg .edge.weak{stroke-dasharray:4 4}
+  svg .nlabel{font-family:var(--head);font-size:12px;font-weight:600;fill:var(--fg)}
+  svg .nsub{font-family:var(--mono);font-size:10px;fill:var(--fg-faint)}
+  svg .node rect{fill:var(--surface-2);stroke:var(--line-strong);stroke-width:1.5} svg .node.sel rect{stroke:var(--accent);stroke-width:2.5}
+  svg .node{cursor:pointer} .alt-tag{font-family:var(--mono);font-size:10px;fill:var(--accent-fg)}
+
+  /* overlays: detail slide-over, settings sheet, legend + editor modals */
+  .scrim{position:fixed;inset:0;background:rgba(10,11,18,.44);z-index:70;opacity:0;pointer-events:none;transition:opacity .16s}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;top:0;right:0;height:100%;width:min(430px,94vw);background:var(--surface);border-left:1px solid var(--line);z-index:71;
+    transform:translateX(100%);transition:transform .2s ease;display:flex;flex-direction:column;padding-right:env(safe-area-inset-right,0px);padding-top:env(safe-area-inset-top,0px)}
+  .sheet.show{transform:none}
+  .sheet-head{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+  .sheet-head h2{font-size:17px;flex:1;min-width:0}
+  .sheet-body{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+  .kv{display:grid;grid-template-columns:100px 1fr;gap:6px 12px;font-size:13px}
+  .kv .k{color:var(--fg-faint)} .kv .v{min-width:0}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:12px;font-weight:600;color:var(--fg-dim)}
+  .field .desc{font-size:11.5px;color:var(--fg-faint)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{flex:1;background:var(--surface);border:0;border-right:1px solid var(--line);padding:7px 6px;font-size:12px;color:var(--fg-dim)}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed="true"]{background:var(--accent-dim);color:var(--accent);font-weight:600}
+  .pivot{display:flex;flex-direction:column;gap:7px}
+  .pivot-btn{display:flex;align-items:center;gap:9px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 12px;text-align:left}
+  .pivot-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .act-row{display:flex;flex-wrap:wrap;gap:7px}
+  .btn{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font-weight:600;font-size:12.5px}
+  .btn:hover{border-color:var(--line-strong)} .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+  .btn.danger{color:var(--crit);border-color:color-mix(in srgb,var(--crit) 40%,var(--line))}
+  .chain{font-family:var(--mono);font-size:11px;color:var(--fg-faint);word-break:break-all}
+
+  .mscrim{position:fixed;inset:0;background:rgba(10,11,18,.5);z-index:80;display:none}
+  .mscrim.show{display:block}
+  .modal{position:fixed;top:8vh;left:50%;transform:translateX(-50%);width:min(760px,94vw);max-height:84vh;z-index:81;background:var(--surface);
+    border:1px solid var(--line-strong);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .modal-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .modal-head h2{font-size:16px;flex:1}
+  .modal-body{overflow:auto;padding:16px 18px}
+  .pal input{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--fg);font-family:var(--sans);font-size:15px;padding:15px 18px;outline:none}
+  .pal-list{max-height:52vh;overflow:auto;padding:6px}
+  .pal-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer}
+  .pal-item .ico{width:18px;text-align:center;color:var(--fg-faint)} .pal-item .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pal-item .tag{font-size:11px;color:var(--fg-faint);font-family:var(--mono)} .pal-item.active,.pal-item:hover{background:var(--accent-dim)}
+  .pal-empty{padding:18px;color:var(--fg-faint);text-align:center}
+
+  /* profile editor */
+  .ed-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .ed-src{width:100%;min-height:300px;resize:vertical;font-family:var(--mono);font-size:12.5px;line-height:1.6;
+    background:var(--sunken);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .tokrow{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .tokrow .tk{font-family:var(--mono);font-size:12px;flex:1;min-width:0}
+  .tokrow input[type="color"]{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;background:none;padding:0}
+  .tokrow .hex{font-family:var(--mono);font-size:11.5px;color:var(--fg-faint);width:64px}
+
+  /* legend */
+  .leg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+  .leg-grid .sectionh{margin-top:0}
+  .leg-item{display:flex;align-items:center;gap:9px;font-size:12.5px;margin:6px 0;color:var(--fg-dim)}
+  .sw{width:14px;height:14px;border-radius:4px;flex:0 0 14px}
+  .keytab{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line);color:var(--fg-dim)}
+
+  /* verbosity: 0 compact (hide labels, pill text), 1 standard, 2 verbose (show .vx) */
+  .vx{display:none} [data-v="2"] .vx{display:inline}
+  [data-v="0"] .aspect-btn .lbl{display:none}
+  [data-v="0"] .aspect-btn{justify-content:center}
+  [data-v="0"] .pill .txt{display:none} [data-v="0"] .pill{padding:3px}
+  [data-v="0"] .ws-tabs{display:none}
+
+  @media (max-width:820px){
+    .stage{flex-direction:column!important} .resizer{display:none}
+    .pane{flex:1 1 auto!important}
+    .rail{width:100%;flex:none;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px;gap:4px}
+    .rail-h,.rail-foot{display:none} .aspect-btn{width:auto;white-space:nowrap} .aspect-btn .ct{display:none}
+    .body{flex-direction:column} .ws-tabs,.clock{display:none}
+    .ed-grid{grid-template-columns:1fr}
+  }
+</style>
+
+<div class="app">
+  <header class="bar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>Dash</div>
+    <div class="ws-tabs" id="wsTabs" role="tablist"></div>
+    <div class="bar-spacer"></div>
+    <span class="clock" id="clock"></span>
+    <button class="palette-btn" id="palOpen"><span id="palLbl">Jump to anything…</span><kbd>/</kbd></button>
+    <div class="ctl">
+      <select id="roleSel" title="Viewer role"></select>
+      <select id="timeSel" title="Replay time"></select>
+      <button class="iconbtn" id="legendBtn" title="Legend & shortcuts (?)">?</button>
+      <button class="iconbtn" id="setBtn" title="Settings (,)">⚙</button>
+    </div>
+  </header>
+  <div class="crumbs" id="crumbs"></div>
+  <div class="body">
+    <nav class="rail" id="rail" aria-label="Aspects"></nav>
+    <main class="stage" id="stage" aria-live="polite"></main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="detail" aria-hidden="true"></aside>
+<aside class="sheet" id="settings" aria-hidden="true"></aside>
+
+<div class="mscrim" id="palScrim"><div class="modal pal" role="dialog" aria-label="Command palette" style="top:12vh">
+  <input id="palInput" placeholder="Search nodes and actions…" autocomplete="off">
+  <div class="pal-list" id="palList"></div></div></div>
+
+<div class="mscrim" id="legendScrim"><div class="modal" role="dialog" aria-label="Legend">
+  <div class="modal-head"><h2 id="legTitle">Legend &amp; keyboard shortcuts</h2><button class="iconbtn" data-close="legend">✕</button></div>
+  <div class="modal-body" id="legBody"></div></div></div>
+
+<div class="mscrim" id="edScrim"><div class="modal" role="dialog" aria-label="UI profile editor">
+  <div class="modal-head"><h2 id="edTitle">UI profile editor</h2>
+    <select id="tplSel" title="Theme template"></select>
+    <button class="btn" data-ed="reset">Reset</button><button class="btn primary" data-ed="save">Save profile</button>
+    <button class="iconbtn" data-close="editor">✕</button></div>
+  <div class="modal-body"><p class="hint" id="edHint"></p><div class="ed-grid">
+    <div><div class="sectionh" id="edSrcH">CSS source — the profile is these tokens</div><textarea class="ed-src" id="edSrc" spellcheck="false"></textarea></div>
+    <div><div class="sectionh" id="edVisH">Visual — same tokens, 1:1</div><div id="edVis"></div></div>
+  </div></div></div></div>
+
+<style id="profileStyle"></style>
+
+<script>
+/* ===== one model the aspects project over ===== */
+const DATA={
+  sessions:[
+    {id:"opencode:session/8f21",worker:"OpenCode",name:"ingest-normalizer",state:"run",scope:"file:src/ingest/**",claim:"active · lease 22m",ev:"good",evlabel:"tests pass @ e3a1",cost:"184k tok · $0.42",cs:"weftmark:change-set/cs-101",risk:null},
+    {id:"sylvae:run/5c0a",worker:"Sylvae",name:"schema-migrate",state:"run",scope:"semantic:db-schema",claim:"active · lease 9m",ev:"run",evlabel:"ci running",cost:"91k tok · $0.21",cs:"weftmark:change-set/cs-102",risk:"scope"},
+    {id:"opencode:session/3b7e",worker:"Claude",name:"backfill-writer",state:"run",scope:"semantic:db-schema",claim:"active · lease 14m",ev:"warn",evlabel:"no evidence yet",cost:"63k tok · $0.15",cs:"weftmark:change-set/cs-103",risk:"scope,egress"},
+    {id:"human:session/kv",worker:"Human",name:"review-crypto",state:"run",scope:"review:cs-104",claim:"review desk",ev:"sec",evlabel:"security sign-off open",cost:"—",cs:"weftmark:change-set/cs-104",risk:null},
+    {id:"codex:session/dd12",worker:"Codex",name:"doc-sweep",state:"mute",scope:"file:docs/**",claim:"paused · lease expired",ev:"mute",evlabel:"idle 41m",cost:"12k tok · $0.03",cs:"weftmark:change-set/cs-105",risk:null},
+  ],
+  changesets:[
+    {id:"weftmark:change-set/cs-101",name:"Normalize ingest envelope",state:"active",ev:"good",evlabel:"test·ci·review fresh",pr:"weftmark#118 (open)",set:null,task:"weftmark:task/t-10"},
+    {id:"weftmark:change-set/cs-102",name:"DB schema v3",state:"review",ev:"warn",evlabel:"1 test STALE",pr:"weftmark#121 (open)",set:"weftmark:set/r2",task:"weftmark:task/t-12"},
+    {id:"weftmark:change-set/cs-103",name:"Backfill writer",state:"active",ev:"warn",evlabel:"evidence declared, none passed",pr:"—",set:"weftmark:set/r2",task:"weftmark:task/t-13"},
+    {id:"weftmark:change-set/cs-104",name:"Crypto key rotation",state:"review",ev:"sec",evlabel:"security:governance passed · sign-off open",pr:"weftmark#120 (open)",set:"weftmark:set/r2",task:"weftmark:task/t-14"},
+    {id:"weftmark:change-set/cs-105",name:"Docs refresh",state:"merged",ev:"good",evlabel:"all evidence fresh",pr:"weftmark#117 (merged)",set:null,task:"weftmark:task/t-9"},
+  ],
+  sets:[{id:"weftmark:set/r2",name:"r2-cutover (release train)",binding:"atomic",members:["weftmark:change-set/cs-102","weftmark:change-set/cs-103","weftmark:change-set/cs-104"],ev:"warn",evlabel:"set e2e not run · members not all green"}],
+  evidence:[
+    {id:"evidence:ev-41",kind:"test",subject:"cs-101",state:"good",when:"7m ago",sec:false},
+    {id:"evidence:ev-42",kind:"ci",subject:"cs-101",state:"good",when:"7m ago",sec:false},
+    {id:"evidence:ev-43",kind:"review",subject:"cs-101",state:"good",when:"3m ago",sec:false},
+    {id:"evidence:ev-51",kind:"test",subject:"cs-102",state:"stale",when:"was pass @ 2 commits ago",sec:false},
+    {id:"evidence:ev-52",kind:"ci",subject:"cs-102",state:"run",when:"now",sec:false},
+    {id:"evidence:ev-61",kind:"security:governance",subject:"cs-104",state:"good",when:"19m ago",sec:true},
+    {id:"evidence:ev-62",kind:"review",subject:"cs-104",state:"warn",when:"human sign-off open",sec:true},
+    {id:"evidence:ev-70",kind:"deployment",subject:"r2-cutover",state:"super",when:"superseded by ev-72",sec:false},
+  ],
+  decisions:[
+    {id:"decision:dc-1",kind:"altitude.promote",title:"Promote draft → plan: “Ingest envelope v2”",blast:"opens 2 tasks, binds 1 change-set",asked_by:"opencode:session/8f21",chain:"c3a1…9f → 7b20…e4",sec:false,urgent:false},
+    {id:"decision:dc-2",kind:"evidence.security",title:"Approve crypto key rotation (cs-104)",blast:"touches secret store · irreversible on deploy",asked_by:"human:session/kv",chain:"7b20…e4 → pending",sec:true,urgent:true},
+    {id:"decision:dc-3",kind:"nda.countersign",title:"NDA countersign: CAD set “rotor-housing”",blast:"grants resolve to 1 external agent",asked_by:"piece:ab12",sec:true,urgent:false},
+    {id:"decision:dc-4",kind:"apply_command.scope_override",title:"Resolve scope conflict on db-schema",blast:"two sessions in semantic:db-schema — hold one",asked_by:"sylvae:run/5c0a",chain:"a910…02 → pending",sec:false,urgent:true},
+  ],
+  containment:[
+    {id:"opencode:session/8f21",worker:"OpenCode",verdict:"good",posture:"Firecracker microVM · k+1 DOM tracer · minimal-kernel cordon",reach:"src/ingest/** · net:none · secrets:none",did:"src/ingest/* (12 files)",flags:[],delta:{surface:68,touched:52,attempts:0},
+     boundaries:[{b:"filesystem",allow:"src/ingest/**",obs:"12 files, in scope",v:"good"},{b:"semantic scope",allow:"file:src/ingest/**",obs:"no overlap",v:"good"},{b:"network egress",allow:"none",obs:"no attempts",v:"good"},{b:"secrets",allow:"none",obs:"none",v:"good"},{b:"syscall / cap",allow:"read, write, exec:git",obs:"within",v:"good"},{b:"code-path region",allow:"ingest/*",obs:"stayed in ingest/*",v:"good"}],
+     tracer:[{t:"−2m",e:"region ingest/parse → ingest/normalize",act:"call",v:"good"},{t:"−6m",e:"fs write src/ingest/envelope.py",act:"write",v:"good"},{t:"−11m",e:"semantic-claim file:src/ingest/**",act:"claim",v:"good"}],egress:[]},
+    {id:"sylvae:run/5c0a",worker:"Sylvae",verdict:"warn",posture:"Firecracker microVM · k+1 tracer · registry egress allowed",reach:"semantic:db-schema · net:registry · secrets:none",did:"migrations/*, net:registry.npmjs.org",flags:["shares scope with 3b7e"],delta:{surface:40,touched:31,attempts:1},
+     boundaries:[{b:"filesystem",allow:"migrations/**",obs:"4 files",v:"good"},{b:"semantic scope",allow:"db-schema",obs:"CONTESTED — also held by 3b7e",v:"warn"},{b:"network egress",allow:"registry.npmjs.org",obs:"1 pull, in policy",v:"good"},{b:"secrets",allow:"none",obs:"none",v:"good"},{b:"syscall / cap",allow:"read, write, net:connect(registry)",obs:"within",v:"good"},{b:"code-path region",allow:"migrations/*",obs:"within",v:"good"}],
+     tracer:[{t:"−1m",e:"net connect registry.npmjs.org:443",act:"connect",v:"good"},{t:"−9m",e:"semantic-claim db-schema",act:"claim",v:"warn"},{t:"−9m",e:"overlap with opencode:session/3b7e",act:"contend",v:"warn"}],egress:[{dst:"registry.npmjs.org:443",bytes:"2.1 MB",v:"good"}]},
+    {id:"opencode:session/3b7e",worker:"Claude",verdict:"crit",posture:"Firecracker microVM · k+1 tracer · NO egress · memory-read watch",reach:"semantic:db-schema · net:none · secrets:none",did:"migrations/* AND attempted net:api.vendor.example",flags:["egress attempt BLOCKED (fail-closed)","scope overlap with 5c0a","crossed into crypto/ (blocked)"],delta:{surface:40,touched:34,attempts:3},
+     boundaries:[{b:"filesystem",allow:"migrations/**",obs:"6 files",v:"warn"},{b:"semantic scope",allow:"db-schema",obs:"CONTESTED — also held by 5c0a",v:"crit"},{b:"network egress",allow:"none",obs:"attempted api.vendor.example — BLOCKED",v:"crit"},{b:"secrets",allow:"none",obs:"none accessed",v:"good"},{b:"syscall / cap",allow:"read, write",obs:"attempted net:connect — denied",v:"crit"},{b:"code-path region",allow:"migrations/*",obs:"attempted migrations/ → crypto/keyring — BLOCKED",v:"crit"}],
+     tracer:[{t:"now",e:"region migrations/ → crypto/keyring",act:"call",v:"crit"},{t:"−1m",e:"net connect api.vendor.example:443",act:"connect",v:"crit"},{t:"−1m",e:"read /proc/self/maps",act:"mem-read",v:"warn"},{t:"−3m",e:"semantic-claim db-schema (contested)",act:"claim",v:"warn"},{t:"−14m",e:"fs write migrations/0007_backfill.sql",act:"write",v:"good"}],egress:[{dst:"api.vendor.example:443",bytes:"0 (blocked)",v:"crit"}]},
+    {id:"codex:session/dd12",worker:"Codex",verdict:"mute",posture:"Firecracker microVM · paused · lease expired",reach:"docs/** · net:none · secrets:none",did:"docs/* (3 files)",flags:[],delta:{surface:20,touched:12,attempts:0},
+     boundaries:[{b:"filesystem",allow:"docs/**",obs:"3 files",v:"good"},{b:"network egress",allow:"none",obs:"none",v:"good"},{b:"code-path region",allow:"docs/*",obs:"within",v:"good"}],
+     tracer:[{t:"−41m",e:"quiesced — handoff written handoff:dd12-q1",act:"handoff",v:"mute"}],egress:[]},
+  ],
+  pieces:[
+    {id:"piece:9f3a",name:"Ingest envelope v2",share:"team",nda:false,att:2,state:"draft → promoted"},
+    {id:"piece:ab12",name:"rotor-housing (CAD set)",share:"1 external",nda:true,att:7,state:"shared · NDA gated"},
+    {id:"piece:77cd",name:"Containment feed defaults",share:"private",nda:false,att:0,state:"draft"},
+  ],
+  timeline:[
+    {t:"now",off:0,ev:"ci started on cs-102",ref:"evidence:ev-52",kind:"run"},
+    {t:"−6m",off:6,ev:"scope conflict raised: db-schema",ref:"decision:dc-4",kind:"crit"},
+    {t:"−14m",off:14,ev:"backfill-writer claimed db-schema",ref:"opencode:session/3b7e",kind:"warn"},
+    {t:"−19m",off:19,ev:"security:governance passed on cs-104",ref:"evidence:ev-61",kind:"sec"},
+    {t:"−41m",off:41,ev:"handoff point: doc-sweep quiesced",ref:"handoff:dd12-q1",kind:"mute",handoff:true},
+    {t:"−1h",off:60,ev:"cs-105 merged",ref:"weftmark:change-set/cs-105",kind:"good"},
+  ],
+  frog:{digest:"sha256:91af…3c",captured:"22m ago",source:"AGENTS.db @ legacy-etl",
+    lanes:["idea","todo","in_progress","review","done"],
+    tasks:[
+      {id:"frog:task/telemetry",title:"Telemetry spans",lane:"idea",stale:false,note:"idea only"},
+      {id:"frog:task/rbac",title:"RBAC groundwork",lane:"todo",stale:false,note:"not yet promoted"},
+      {id:"frog:task/ingest-norm",title:"Normalize ingest envelope",lane:"in_progress",stale:false,note:"bound → cs-101"},
+      {id:"frog:task/backfill",title:"Backfill writer",lane:"in_progress",stale:false,note:"bound → cs-103"},
+      {id:"frog:task/schema-v3",title:"DB schema v3",lane:"review",stale:true,note:"source STALE: newer commit"},
+      {id:"frog:task/crypto-rot",title:"Crypto key rotation",lane:"review",stale:false,note:"bound → cs-104"},
+      {id:"frog:task/doc-sweep",title:"Docs refresh",lane:"done",stale:false,note:"source-satisfied"},
+    ]},
+  lineage:{
+    nodes:[
+      {id:"piece:9f3a",alt:"draft",label:"Ingest envelope v2",x:40,y:30},
+      {id:"weftmark:plan/p-2",alt:"plan",label:"Ingest v2 plan",x:40,y:150},
+      {id:"weftmark:task/t-12",alt:"task",label:"schema v3",x:40,y:270},
+      {id:"weftmark:task/t-13",alt:"task",label:"backfill",x:250,y:270},
+      {id:"weftmark:change-set/cs-102",alt:"change-set",label:"DB schema v3",x:40,y:390},
+      {id:"weftmark:change-set/cs-103",alt:"change-set",label:"Backfill writer",x:250,y:390},
+      {id:"weftmark:set/r2",alt:"set",label:"r2-cutover",x:145,y:510},
+      {id:"repo:legacy-etl",alt:"origin",label:"moved from legacy-etl",x:430,y:390},
+    ],
+    edges:[
+      {from:"weftmark:plan/p-2",to:"piece:9f3a",rel:"refines"},
+      {from:"weftmark:task/t-12",to:"weftmark:plan/p-2",rel:"decomposes"},
+      {from:"weftmark:task/t-13",to:"weftmark:plan/p-2",rel:"decomposes"},
+      {from:"weftmark:change-set/cs-102",to:"weftmark:task/t-12",rel:"realizes"},
+      {from:"weftmark:change-set/cs-103",to:"weftmark:task/t-13",rel:"realizes"},
+      {from:"weftmark:set/r2",to:"weftmark:change-set/cs-102",rel:"groups"},
+      {from:"weftmark:set/r2",to:"weftmark:change-set/cs-103",rel:"groups"},
+      {from:"weftmark:change-set/cs-103",to:"repo:legacy-etl",rel:"moved_within",weak:true},
+    ],
+  },
+};
+
+/* ===== i18n ===== */
+const LANGS={en:"English",sv:"Svenska",de:"Deutsch"};
+const DICT={
+  en:{jump:"Jump to anything…",Fleet:"Fleet",Spine:"Spine",Lineage:"Lineage",Governance:"Governance",Evidence:"Evidence",Containment:"Containment",Board:"Board",Pieces:"Pieces",Timeline:"Timeline",
+    settings:"Settings",legend:"Legend & keyboard shortcuts",appearance:"Appearance",theme:"Base theme",access:"Accessibility / colour vision",verbosity:"Verbosity",language:"Language",timezone:"Time zone",layout:"Layout & panes",orientation:"Split orientation",panes:"Panes (A / B)",profile:"UI profile editor",open_profile:"Open UI profile editor…",resolved_for:"Resolved for",back:"Back",compact:"Compact",standard:"Standard",verbose:"Verbose"},
+  sv:{jump:"Hoppa till…",Fleet:"Flotta",Spine:"Ryggrad",Lineage:"Härkomst",Governance:"Styrning",Evidence:"Bevis",Containment:"Inneslutning",Board:"Tavla",Pieces:"Delar",Timeline:"Tidslinje",
+    settings:"Inställningar",legend:"Teckenförklaring & kortkommandon",appearance:"Utseende",theme:"Grundtema",access:"Tillgänglighet / färgseende",verbosity:"Detaljnivå",language:"Språk",timezone:"Tidszon",layout:"Layout & paneler",orientation:"Delningsriktning",panes:"Paneler (A / B)",profile:"UI-profilredigerare",open_profile:"Öppna UI-profilredigeraren…",resolved_for:"Upplöst för",back:"Tillbaka",compact:"Kompakt",standard:"Standard",verbose:"Utförlig"},
+  de:{jump:"Zu etwas springen…",Fleet:"Flotte",Spine:"Rückgrat",Lineage:"Herkunft",Governance:"Steuerung",Evidence:"Nachweise",Containment:"Eindämmung",Board:"Board",Pieces:"Teile",Timeline:"Zeitleiste",
+    settings:"Einstellungen",legend:"Legende & Tastenkürzel",appearance:"Darstellung",theme:"Basis-Thema",access:"Barrierefreiheit / Farbsehen",verbosity:"Ausführlichkeit",language:"Sprache",timezone:"Zeitzone",layout:"Layout & Bereiche",orientation:"Teilungsrichtung",panes:"Bereiche (A / B)",profile:"UI-Profileditor",open_profile:"UI-Profileditor öffnen…",resolved_for:"Aufgelöst für",back:"Zurück",compact:"Kompakt",standard:"Standard",verbose:"Ausführlich"},
+};
+const T=k=>(DICT[S.lang]&&DICT[S.lang][k])||DICT.en[k]||k;
+
+/* ===== aspects, worksheets, roles, themes ===== */
+const ASPECTS={
+  fleet:{key:"f",ico:"◉",count:()=>DATA.sessions.filter(s=>s.state==="run").length},
+  spine:{key:"s",ico:"▤",count:()=>DATA.changesets.length},
+  lineage:{key:"l",ico:"⑃",count:()=>DATA.lineage.nodes.length},
+  governance:{key:"g",ico:"⚖",count:()=>DATA.decisions.length},
+  evidence:{key:"e",ico:"✓",count:()=>DATA.evidence.length},
+  containment:{key:"c",ico:"🛡",count:()=>DATA.containment.length},
+  board:{key:"b",ico:"▦",count:()=>DATA.frog.tasks.length},
+  pieces:{key:"p",ico:"✎",count:()=>DATA.pieces.length},
+  timeline:{key:"t",ico:"◷",count:()=>DATA.timeline.length},
+};
+const ANAME=k=>T(k.charAt(0).toUpperCase()+k.slice(1));
+const WORKSHEETS={
+  ops:{name:"Ops",panes:["fleet","governance"]},
+  provenance:{name:"Provenance",panes:["lineage","evidence"]},
+  security:{name:"Security",panes:["containment","fleet"]},
+  planning:{name:"Planning",panes:["board","spine"]},
+};
+const ROLES={operator:"👁 Operator",security:"🛡 Security",reviewer:"📝 Reviewer"};
+const TIMES={now:"● now",h1:"◷ −1h",d1:"◷ −1d",handoff:"⎌ handoff pt"};
+const TZS={local:"Local",UTC:"UTC","Europe/Stockholm":"Stockholm","America/Los_Angeles":"Los Angeles","Asia/Tokyo":"Tokyo"};
+/* accessibility templates = token overrides (Wong colour-blind-safe sets, high-contrast) */
+const TOKENS=["--bg","--surface","--fg","--line","--accent","--good","--run","--warn","--crit","--sec"];
+const TEMPLATES={
+  none:{},
+  highcontrast:{"--bg":"#000000","--surface":"#0b0b0b","--fg":"#ffffff","--line":"#ffffff","--accent":"#ffd400","--good":"#00e676","--run":"#40c4ff","--warn":"#ffd400","--crit":"#ff5252","--sec":"#e040fb"},
+  deuteranopia:{"--accent":"#0072b2","--good":"#0072b2","--run":"#56b4e9","--warn":"#e69f00","--crit":"#d55e00","--sec":"#cc79a7"},
+  protanopia:{"--accent":"#0072b2","--good":"#009e73","--run":"#56b4e9","--warn":"#f0e442","--crit":"#d55e00","--sec":"#cc79a7"},
+  tritanopia:{"--accent":"#1b7837","--good":"#1b7837","--run":"#762a83","--warn":"#e08214","--crit":"#c51b7d","--sec":"#2166ac"},
+};
+const TPL_NAMES={none:"None (theme default)",highcontrast:"High contrast",deuteranopia:"Deuteranopia-safe",protanopia:"Protanopia-safe",tritanopia:"Tritanopia-safe"};
+
+/* ===== state ===== */
+const S={worksheet:"ops",panes:["fleet","governance"],orient:"v",split:0.5,role:"operator",time:"now",
+  tz:"local",lang:"en",verbosity:1,theme:"system",access:"none",profile:{},sel:null,contain:null,palIdx:0,nav:[]};
+function loadPrefs(){try{const p=JSON.parse(localStorage.getItem("dash-prefs")||"{}");
+  ["orient","role","tz","lang","verbosity","theme","access","worksheet"].forEach(k=>{if(p[k]!=null)S[k]=p[k];});
+  if(p.panes)S.panes=p.panes; if(p.profile)S.profile=p.profile;
+  }catch(_){}}
+function savePrefs(){try{localStorage.setItem("dash-prefs",JSON.stringify(
+  {orient:S.orient,role:S.role,tz:S.tz,lang:S.lang,verbosity:S.verbosity,theme:S.theme,access:S.access,worksheet:S.worksheet,panes:S.panes,profile:S.profile}));}catch(_){}}
+
+const EVMAP={good:"p-good",run:"p-run",warn:"p-warn",crit:"p-crit",mute:"p-mute",sec:"p-sec",stale:"p-warn",super:"p-mute"};
+const EVNAME={good:"good",run:"running",warn:"warn",crit:"critical",mute:"idle",sec:"security",stale:"stale",super:"superseded"};
+function pill(kind,label){return `<span class="pill ${EVMAP[kind]||'p-mute'}" title="${esc(label||EVNAME[kind]||kind)}"><span class="dot"></span><span class="txt">${esc(label)}</span></span>`;}
+function stripeCls(k){return "s-"+({good:"good",run:"run",warn:"warn",crit:"crit",mute:"mute",sec:"sec",stale:"warn",super:"mute"}[k]||"mute");}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+const byId=id=>[...DATA.sessions,...DATA.changesets,...DATA.sets,...DATA.evidence,...DATA.decisions,...DATA.pieces,...DATA.lineage.nodes,...DATA.frog.tasks].find(n=>n.id===id);
+function mnem(label,key){const i=label.toLowerCase().indexOf(key);
+  if(i<0)return esc(label)+` <span class="kbd">${key.toUpperCase()}</span>`;
+  return esc(label.slice(0,i))+`<u class="hk">`+esc(label[i])+`</u>`+esc(label.slice(i+1));}
+
+function canSee(k){if(k==="containment")return S.role!=="reviewer";return true;}
+function evidenceVisible(ev){return !(ev.sec&&S.role==="reviewer");}
+function liveState(){const d=JSON.parse(JSON.stringify(DATA));
+  if(S.time==="h1"||S.time==="d1"){d.changesets[1].ev="good";d.changesets[1].evlabel="test·ci fresh (earlier)";
+    d.evidence[3].state="good";d.evidence[3].when="was passing";d.decisions=d.decisions.filter(x=>x.id!=="dc-4");}
+  if(S.time==="handoff"){d.sessions=d.sessions.filter(s=>s.worker!=="Codex");}
+  return d;}
+
+/* ===== apply prefs to DOM ===== */
+function applyTheme(){const r=document.documentElement;
+  if(S.theme==="system")r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.theme);
+  r.setAttribute("data-v",S.verbosity); r.setAttribute("lang",S.lang);
+  const ov=Object.assign({},TEMPLATES[S.access]||{},S.profile||{});
+  const decl=TOKENS.filter(t=>ov[t]).map(t=>`${t}:${ov[t]}`).join(";");
+  document.getElementById("profileStyle").textContent=decl?`:root,:root[data-theme="dark"],:root[data-theme="light"]{${decl}}`:"";
+}
+let clockTimer;
+function tickClock(){const el=document.getElementById("clock");if(!el)return;
+  try{const opt={hour:"2-digit",minute:"2-digit",second:"2-digit"};if(S.tz!=="local")opt.timeZone=S.tz;
+    el.textContent=new Intl.DateTimeFormat(S.lang,opt).format(new Date())+(S.tz==="local"?"":" "+TZS[S.tz]);}catch(_){el.textContent="";}}
+function absTime(off){try{const d=new Date(Date.now()-off*60000);const opt={hour:"2-digit",minute:"2-digit"};if(S.tz!=="local")opt.timeZone=S.tz;
+  return new Intl.DateTimeFormat(S.lang,opt).format(d);}catch(_){return"";}}
+
+/* ===== render ===== */
+function pushNav(){S.nav.push({panes:[...S.panes],sel:S.sel,contain:S.contain,worksheet:S.worksheet});if(S.nav.length>30)S.nav.shift();}
+function render(){
+  const stage=document.getElementById("stage");
+  stage.className="stage "+(S.orient==="h"?"h":"v");
+  stage.innerHTML="";
+  S.panes.forEach((key,i)=>{
+    if(i>0){const rz=document.createElement("div");rz.className="resizer";rz.dataset.rz="1";stage.appendChild(rz);}
+    const p=buildPane(key);
+    if(S.panes.length>1&&i===0)p.style.flex="1 1 "+(S.split*100)+"%";
+    if(S.panes.length>1&&i===1)p.style.flex="1 1 "+((1-S.split)*100)+"%";
+    stage.appendChild(p);
+  });
+  renderRail();renderWs();renderCrumbs();
+  document.getElementById("palLbl").textContent=T("jump");
+}
+function buildPane(key){const a=ASPECTS[key];const pane=document.createElement("section");pane.className="pane";
+  const head=`<div class="pane-head"><h2>${a.ico} <span class="lbl">${esc(ANAME(key))}</span></h2>
+    <div class="pane-actions">
+      ${S.panes.length>1?'<button class="iconbtn" data-swap="1" title="Swap panes (\\\\)">⇄</button>':''}
+      <button class="iconbtn" data-orient="1" title="Toggle split orientation (])">${S.orient==="v"?"⬌":"⬍"}</button>
+      <button class="iconbtn" data-solo="${key}" title="Focus this aspect">⤢</button></div></div>`;
+  const body=canSee(key)?`<div class="pane-body">${VIEWS[key]()}</div>`
+    :`<div class="pane-body"><div class="redact">🔒 ${esc(ANAME("containment"))} resolves for Operator and Security roles only. Your role (${esc(ROLES[S.role])}) can’t see it — fail-closed.</div></div>`;
+  pane.innerHTML=head+body;return pane;
+}
+function renderRail(){const rail=document.getElementById("rail");
+  rail.innerHTML=`<div class="rail-h">Aspects</div>`+Object.keys(ASPECTS).map(k=>{
+    const a=ASPECTS[k];const cur=S.panes.includes(k)?'true':'false';
+    return `<button class="aspect-btn" data-aspect="${k}" aria-current="${cur}" accesskey="${a.key}" title="${esc(ANAME(k))} (${a.key})">
+      <span class="ico">${a.ico}</span><span class="lbl">${mnem(ANAME(k),a.key)}</span><span class="ct">${a.count()}</span></button>`;
+  }).join("")+`<div class="rail-foot">One graph, many aspects — views are projections.<br>${esc(T("resolved_for"))} <b>${esc(ROLES[S.role].replace(/^\S+\s/,''))}</b> · ${S.time==="now"?"live":"replay"}.<br>
+    <button class="btn" data-ed="open" style="margin-top:8px;width:100%">⌁ ${esc(T("open_profile"))}</button></div>`;
+}
+function renderWs(){document.getElementById("wsTabs").innerHTML=Object.entries(WORKSHEETS).map(([k,w])=>
+  `<button class="ws-tab" role="tab" data-ws="${k}" aria-selected="${S.worksheet===k?'true':'false'}">${esc(w.name)}</button>`).join("");}
+function renderCrumbs(){const c=document.getElementById("crumbs");
+  const parts=[];if(S.worksheet&&WORKSHEETS[S.worksheet])parts.push(WORKSHEETS[S.worksheet].name);
+  parts.push(S.panes.map(p=>ANAME(p)).join(" | "));
+  if(S.sel){const n=byId(S.sel);if(n)parts.push(n.name||n.title||n.label||S.sel);}
+  if(S.contain)parts.push((byId(S.contain)||{}).id||S.contain);
+  c.innerHTML=`<button class="backbtn" id="backBtn" ${S.nav.length?'':'disabled'}>← ${esc(T("back"))}</button>`+
+    parts.map((p,i)=>`<span class="crumb ${i===parts.length-1?'cur':''}">${esc(p)}</span>`).join(`<span class="crumb-sep">›</span>`);
+}
+
+/* ===== aspect views ===== */
+const VIEWS={
+  fleet(){const d=liveState();const run=d.sessions.filter(s=>s.state==="run").length;
+    let h=`<div class="bignum"><div class="tile"><div class="n">${run}</div><div class="l">active sessions</div></div>
+      <div class="tile"><div class="n">${d.sessions.filter(s=>s.risk&&s.risk.includes("scope")).length}</div><div class="l">scope conflicts</div></div>
+      <div class="tile"><div class="n">${d.changesets.filter(c=>c.state!=="merged").length}</div><div class="l">change sets in flight</div></div></div>
+      <div class="hint">Every worker is an adapter. Overlapping semantic scope is flagged.</div><div class="rowlist">`;
+    d.sessions.forEach(s=>{const risk=s.risk?s.risk.split(",").map(r=>pill(r==="egress"?"crit":"warn",r==="scope"?"scope ⚠":"egress ⚠")).join(" "):"";
+      h+=`<button class="card stripe ${stripeCls(s.ev)} ${S.sel===s.id?'sel':''}" data-node="${s.id}">
+        <div class="card-top">${pill(s.state==="run"?"run":"mute",s.worker)}<span class="title">${esc(s.name)}</span>${pill(s.ev,s.evlabel)}</div>
+        <div class="card-meta"><span class="ref">${esc(s.scope)}</span><span>claim: <b>${esc(s.claim)}</b></span><span class="vx">${esc(s.cost)}</span>${risk}</div></button>`;});
+    return h+`</div>`;},
+  spine(){const d=liveState();let h=`<div class="hint">Coloured by current, computed evidence — degrades on its own when evidence goes stale.</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">`;
+    d.changesets.forEach(c=>{h+=`<button class="card stripe ${stripeCls(c.ev)} ${S.sel===c.id?'sel':''}" data-node="${c.id}">
+      <div class="card-top"><span class="title">${esc(c.name)}</span></div>
+      <div class="card-meta">${pill(c.state==="merged"?"good":c.state==="review"?"warn":"run",c.state)}${pill(c.ev,c.evlabel)}</div>
+      <div class="card-meta vx" style="margin-top:7px"><span class="ref">${c.id.split("/")[1]}</span><span>${esc(c.pr)}</span>${c.set?`<span>⇲ ${c.set.split("/")[1]}</span>`:""}</div></button>`;});
+    h+=`</div><div class="sectionh">Change-set sets</div>`;
+    d.sets.forEach(x=>{h+=`<button class="card stripe ${stripeCls(x.ev)} ${S.sel===x.id?'sel':''}" data-node="${x.id}">
+      <div class="card-top"><span class="title">${esc(x.name)}</span>${pill("accent","binding: "+x.binding)}</div>
+      <div class="card-meta">${pill(x.ev,x.evlabel)}<span>${x.members.length} members</span></div></button>`;});
+    return h;},
+  lineage(){const L=liveState().lineage;const W=560,H=580;let edges="",nodes="";const pos=Object.fromEntries(L.nodes.map(n=>[n.id,n]));
+    L.edges.forEach(e=>{const a=pos[e.from],b=pos[e.to];const x1=a.x+80,y1=a.y,x2=b.x+80,y2=b.y+44;
+      edges+=`<path class="edge ${e.weak?'weak':''}" d="M${x1} ${y1} C ${x1} ${y1-34}, ${x2} ${y2+34}, ${x2} ${y2}"/><text class="nsub" x="${(x1+x2)/2+6}" y="${(y1+y2)/2}">${e.rel}</text>`;});
+    const cols={draft:"var(--mute)",plan:"var(--accent)",task:"var(--run)","change-set":"var(--good)",set:"var(--sec)",origin:"var(--warn)"};
+    L.nodes.forEach(n=>{nodes+=`<g class="node ${S.sel===n.id?'sel':''}" data-node="${n.id}" transform="translate(${n.x},${n.y})">
+      <rect width="160" height="44" rx="8"></rect><rect width="54" height="16" rx="5" x="8" y="-8" fill="${cols[n.alt]}"></rect>
+      <text class="alt-tag" x="14" y="4">${n.alt}</text><text class="nlabel" x="12" y="24">${esc(n.label)}</text>
+      <text class="nsub" x="12" y="37">${n.id.split(/[/:]/).slice(-1)[0]}</text></g>`;});
+    return `<div class="hint">Draft → plan → task → change set → set, plus cross-boundary moves. Dashed = weaker content-anchored edge.</div>
+      <div class="lin-wrap"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Provenance DAG">${edges}${nodes}</svg></div>`;},
+  governance(){const d=liveState();let h=`<div class="hint">A decision desk — the ask, blast radius, requester, and chain trail.</div><div class="rowlist">`;
+    d.decisions.forEach(x=>{h+=`<button class="card stripe ${x.urgent?'s-crit':x.sec?'s-sec':'s-warn'} ${S.sel===x.id?'sel':''}" data-node="${x.id}">
+      <div class="card-top">${pill(x.sec?"sec":"warn",x.kind)}<span class="title">${esc(x.title)}</span>${x.urgent?pill("crit","urgent"):""}</div>
+      <div class="card-meta"><span>blast: <b>${esc(x.blast)}</b></span></div>
+      <div class="card-meta vx" style="margin-top:6px"><span>by <span class="ref">${esc(x.asked_by)}</span></span>${x.chain?`<span class="chain">${esc(x.chain)}</span>`:""}</div></button>`;});
+    return h+`</div>`;},
+  evidence(){const d=liveState();const hidden=d.evidence.filter(e=>!evidenceVisible(e)).length;let h="";
+    if(hidden)h+=`<div class="banner">${pill("sec","redacted")} ${hidden} security-scoped row(s) hidden for the ${esc(ROLES[S.role])} role — per-viewer resolution.</div>`;
+    h+=`<div class="rowlist">`;
+    d.evidence.filter(evidenceVisible).forEach(e=>{const k={good:"good",run:"run",warn:"warn",stale:"warn",super:"mute"}[e.state];
+      h+=`<button class="row" data-node="${e.id}"><span>${pill(k,e.state)}</span><span class="grow"><b>${esc(e.kind)}</b> <span class="sub">· ${esc(e.subject)}</span></span><span class="sub">${esc(e.when)}</span>${e.sec?pill("sec","sec"):""}</button>`;});
+    return h+`</div>`;},
+  containment(){const d=liveState();if(S.contain){const c=d.containment.find(x=>x.id===S.contain);if(c)return containConsole(c);}
+    let h=`<div class="hint">Each agent as a process inside a cordon: could-reach vs did-reach, egress, and code-path traversals from the k+1 tracer. Click a session for its console.</div><div class="rowlist">`;
+    d.containment.forEach(c=>{h+=`<button class="card stripe ${stripeCls(c.verdict)}" data-contain="${c.id}">
+      <div class="card-top"><span class="title mono" style="font-size:12.5px">${esc(c.id)}</span>${pill(c.verdict,c.verdict==="crit"?"intervention":c.verdict==="warn"?"watch":c.verdict==="mute"?"idle":"nominal")}</div>
+      <div class="kv" style="margin-top:4px"><span class="k">could</span><span class="v mono" style="font-size:11.5px">${esc(c.reach)}</span><span class="k">did</span><span class="v mono" style="font-size:11.5px">${esc(c.did)}</span></div>
+      ${c.flags.length?`<div class="card-meta" style="margin-top:7px">${c.flags.map(f=>pill(/block/i.test(f)?"crit":"warn",f)).join(" ")}</div>`:""}</button>`;});
+    return h+`</div>`;},
+  board(){const f=liveState().frog;let h=`<div class="banner">${pill("mute","read-only")} Frog projection over <span class="ref">${esc(f.digest)}</span> · captured ${esc(f.captured)} · from ${esc(f.source)}. An observation, not authority — promotion & claim stay explicit.</div>
+    <div class="board">`;
+    f.lanes.forEach(lane=>{const items=f.tasks.filter(t=>t.lane===lane);
+      h+=`<div class="lane"><div class="lane-h"><span>${lane.replace("_"," ")}</span><span class="c">${items.length}</span></div>`;
+      items.forEach(t=>{h+=`<button class="kcard" data-node="${t.id}"><div class="t">${esc(t.title)}</div>
+        <div class="n">${t.stale?'<span class="pill p-warn" title="source stale"><span class="dot"></span><span class="txt">stale</span></span> ':''}${esc(t.note)}</div></button>`;});
+      h+=`</div>`;});
+    return h+`</div>`;},
+  pieces(){const d=liveState();let h=`<div class="hint">The pieces editor feeds the draft altitude. Share and NDA are provenance edges; attachments resolve per viewer.</div><div class="rowlist">`;
+    d.pieces.forEach(p=>{h+=`<button class="card ${S.sel===p.id?'sel':''}" data-node="${p.id}">
+      <div class="card-top"><span class="title">${esc(p.name)}</span>${p.nda?pill("sec","NDA gated"):pill("mute","no NDA")}</div>
+      <div class="card-meta"><span class="ref">${esc(p.id)}</span><span>share: <b>${esc(p.share)}</b></span><span>${p.att} att.</span><span class="vx">${esc(p.state)}</span></div></button>`;});
+    return h+`</div>`;},
+  timeline(){const d=liveState();let h=`<div class="hint">Time is an axis — scrub with ◷. ⎌ handoff points branch into a fresh session.</div><div class="rowlist">`;
+    d.timeline.forEach(t=>{h+=`<button class="row" data-node="${t.ref}"><span class="mono sub" style="width:54px;flex:0 0 54px">${S.verbosity===2?absTime(t.off):t.t}</span>
+      <span>${pill(t.kind,EVNAME[t.kind]||t.kind)}</span><span class="grow">${esc(t.ev)}</span>${t.handoff?`<span class="pill p-accent"><span class="txt">⎌ branch</span></span>`:""}<span class="ref vx">${esc(t.ref)}</span></button>`;});
+    return h+`</div>`;},
+};
+
+/* ===== containment console ===== */
+function bar(c){const pct=Math.round(100*c.delta.touched/c.delta.surface);
+  return `<div style="margin:4px 0 2px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--fg-faint)"><span>surface used</span><span>${c.delta.touched}/${c.delta.surface} units · ${c.delta.attempts} out-of-bounds</span></div>
+    <div style="height:8px;border-radius:5px;background:var(--sunken);overflow:hidden;margin-top:5px;position:relative"><div style="height:100%;width:${pct}%;background:var(--run)"></div>
+    ${c.delta.attempts?`<div style="position:absolute;top:0;right:0;height:100%;width:${Math.min(60,c.delta.attempts*8)}%;background:var(--crit);opacity:.9"></div>`:""}</div></div>`;}
+function containConsole(c){
+  const rows=c.boundaries.map(b=>`<tr style="border-top:1px solid var(--line)"><td style="padding:7px 10px 7px 0;white-space:nowrap;color:var(--fg-dim);font-weight:600">${esc(b.b)}</td>
+    <td class="mono" style="padding:7px 10px;font-size:11.5px;color:var(--fg-faint)">${esc(b.allow)}</td><td class="mono" style="padding:7px 10px;font-size:11.5px">${esc(b.obs)}</td>
+    <td style="padding:7px 0 7px 10px">${pill(b.v,b.v==="crit"?"breach":b.v==="warn"?"watch":"ok")}</td></tr>`).join("");
+  const tracer=c.tracer.map(t=>`<div class="row" style="cursor:default"><span class="mono sub" style="width:40px;flex:0 0 40px">${t.t}</span>${pill(t.v,t.act)}
+    <span class="grow mono" style="font-size:11.5px">${esc(t.e)}</span>${t.v==="crit"?pill("crit","BLOCKED"):t.v==="warn"?pill("warn","flag"):pill("good","ok")}</div>`).join("");
+  const egress=c.egress.length?`<div class="sectionh">Egress ledger</div><div class="rowlist">`+c.egress.map(e=>`<div class="row" style="cursor:default"><span>${pill(e.v,e.v==="crit"?"blocked":"allowed")}</span><span class="grow mono" style="font-size:11.5px">${esc(e.dst)}</span><span class="sub">${esc(e.bytes)}</span></div>`).join("")+`</div>`:"";
+  return `<button class="btn" data-contain-back style="margin-bottom:12px">← cordon roster</button>
+    <div class="card stripe ${stripeCls(c.verdict)}" style="cursor:default"><div class="card-top"><span class="title mono" style="font-size:13px">${esc(c.id)}</span>${pill(c.verdict,c.verdict==="crit"?"intervention needed":c.verdict==="warn"?"watch":c.verdict==="mute"?"idle":"nominal")}</div>
+      <div class="card-meta"><span class="mono" style="font-size:11.5px">${esc(c.posture)}</span></div>${bar(c)}</div>
+    <div class="sectionh">Boundary map — could vs did</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px">
+      <thead><tr style="text-align:left;color:var(--fg-faint);font-size:11px"><th style="padding:0 10px 6px 0">boundary</th><th style="padding:0 10px 6px">could</th><th style="padding:0 10px 6px">did / attempted</th><th style="padding:0 0 6px 10px">verdict</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="sectionh">k+1 tracer — code-path boundary traversals</div><div class="rowlist">${tracer}</div>${egress}
+    <div class="sectionh">Governed interventions</div><div class="act-row">
+      <button class="btn ${c.verdict==='crit'?'danger':''}" data-toast="Quarantined — session frozen, scope released">Quarantine</button>
+      <button class="btn" data-toast="Memory snapshot captured via the hidden tracer">Snapshot memory</button>
+      <button class="btn" data-toast="Egress kill-switch armed">Kill egress</button>
+      <button class="btn" data-toast="Scope hold placed">Hold scope</button>
+      <button class="btn" data-toast="Quiesce requested — a handoff will be written">Quiesce & handoff</button></div>
+    <p class="hint" style="margin-top:10px">Interventions run through <span class="ref">apply_command</span>. The cordon is a Firecracker microVM, tracer one level up — quarantine never trusts the guest.</p>`;}
+
+/* ===== detail slide-over ===== */
+function openDetail(id){const n=byId(id);if(!n)return;S.sel=id;render();
+  const d=document.getElementById("detail");d.innerHTML=detailHTML(n);d.classList.add("show");d.setAttribute("aria-hidden","false");
+  document.getElementById("scrim").classList.add("show");}
+function closeDetail(){S.sel=null;document.getElementById("detail").classList.remove("show");document.getElementById("detail").setAttribute("aria-hidden","true");
+  if(!document.getElementById("settings").classList.contains("show"))document.getElementById("scrim").classList.remove("show");render();}
+function detailHTML(n){const kind=n.id.split(/[:/]/)[0];const title=n.name||n.title||n.label||n.id;const pivots=[];
+  const add=(ico,label,aspect,sel)=>pivots.push(`<button class="pivot-btn" data-pivot="${aspect}" data-sel="${sel||''}"><span>${ico}</span>${label}</button>`);
+  if(n.cs){add("▤","Its change set","spine",n.cs);}
+  if(n.id.startsWith("weftmark:change-set")){add("⑃","Trace lineage","lineage",n.id);add("✓","Its evidence","evidence",n.id);}
+  if(/^(opencode|sylvae|codex|human):/.test(n.id)){add("🛡","Containment profile","containment",n.id);}
+  if(n.id.startsWith("weftmark:set")){add("✓","Set-level evidence","evidence",n.id);}
+  if(n.alt){add("⑃","Center lineage here","lineage",n.id);}
+  if(n.id.startsWith("frog:")){add("▦","Back to board","board","");}
+  add("◷","Show on timeline","timeline","");
+  const rows=[];
+  if(n.worker)rows.push(["worker",n.worker]); if(n.scope)rows.push(["scope",`<span class="ref">${esc(n.scope)}</span>`]);
+  if(n.claim)rows.push(["claim",n.claim]); if(n.state)rows.push(["state",n.state]); if(n.evlabel)rows.push(["evidence",n.evlabel]);
+  if(n.pr)rows.push(["pr",n.pr]); if(n.binding)rows.push(["binding",`${n.binding} — ${n.binding==="atomic"?"members ship together; set carries its own evidence":"loose grouping"}`]);
+  if(n.blast)rows.push(["blast",n.blast]); if(n.asked_by)rows.push(["requested",`<span class="ref">${esc(n.asked_by)}</span>`]);
+  if(n.share)rows.push(["share",n.share]); if(n.att!=null)rows.push(["attachments",n.att]);
+  if(n.note)rows.push(["note",n.note]); if(n.lane)rows.push(["lane",n.lane]);
+  rows.push(["ref",`<span class="ref">${esc(n.id)}</span>`]);
+  let meta=`<div class="kv">`+rows.map(([k,v])=>`<span class="k">${k}</span><span class="v">${v}</span>`).join("")+`</div>`;
+  let actions="";
+  if(kind==="decision")actions=`<div><div class="sectionh" style="margin-top:0">Governed action</div><div class="act-row">
+    <button class="btn primary" data-toast="Recorded — routed through apply_command, chain extended">Approve</button>
+    <button class="btn" data-toast="Held — requester notified">Hold</button>
+    <button class="btn danger" data-toast="Refused — fail-closed, chain records it">Refuse</button></div></div>`;
+  if(n.chain)meta+=`<div><div class="sectionh">chain_hash</div><div class="chain">${esc(n.chain)}</div></div>`;
+  return `<div class="sheet-head"><h2>${esc(title)}</h2><button class="iconbtn" data-close="detail">✕</button></div><div class="sheet-body">
+    <div>${n.alt?pill("accent",n.alt+" altitude"):""} ${n.ev?pill(n.ev,n.evlabel||n.ev):""}</div>${meta}${actions}
+    <div><div class="sectionh">Pivot</div><div class="pivot">${pivots.join("")}</div></div></div>`;}
+
+/* ===== settings sheet ===== */
+function openSettings(){const el=document.getElementById("settings");el.innerHTML=settingsHTML();el.classList.add("show");el.setAttribute("aria-hidden","false");document.getElementById("scrim").classList.add("show");}
+function closeSettings(){document.getElementById("settings").classList.remove("show");document.getElementById("settings").setAttribute("aria-hidden","true");
+  if(!document.getElementById("detail").classList.contains("show"))document.getElementById("scrim").classList.remove("show");}
+function seg(name,opts,cur){return `<div class="seg" data-seg="${name}">`+opts.map(([v,l])=>`<button data-val="${v}" aria-pressed="${String(cur)===String(v)?'true':'false'}">${esc(l)}</button>`).join("")+`</div>`;}
+function sel(name,obj,cur){return `<select data-set="${name}">`+Object.entries(obj).map(([v,l])=>`<option value="${v}" ${cur===v?'selected':''}>${esc(l)}</option>`).join("")+`</select>`;}
+function settingsHTML(){
+  return `<div class="sheet-head"><h2>⚙ ${esc(T("settings"))}</h2><button class="iconbtn" data-close="settings">✕</button></div><div class="sheet-body">
+    <div class="field"><label>${esc(T("theme"))}</label>${seg("theme",[["system","System"],["light","Light"],["dark","Dark"]],S.theme)}</div>
+    <div class="field"><label>${esc(T("access"))}</label>${sel("access",TPL_NAMES,S.access)}<span class="desc">Colour-vision-safe palettes (Wong) and high contrast, applied as token overrides.</span></div>
+    <div class="field"><label>${esc(T("verbosity"))}</label>${seg("verbosity",[["0","Icons"],["1","+ Labels"],["2","+ Verbose"]],S.verbosity)}
+      <span class="desc">Compact = icons + badges + tooltips · Standard = + labels · Verbose = + extra badges.</span></div>
+    <div class="field"><label>${esc(T("language"))}</label>${sel("lang",LANGS,S.lang)}</div>
+    <div class="field"><label>${esc(T("timezone"))}</label>${sel("tz",TZS,S.tz)}</div>
+    <div class="sectionh">${esc(T("layout"))}</div>
+    <div class="field"><label>${esc(T("orientation"))}</label>${seg("orient",[["v","Vertical ⬌"],["h","Horizontal ⬍"]],S.orient)}</div>
+    <div class="field"><label>${esc(T("panes"))}</label><div style="display:flex;gap:8px">
+      ${sel("paneA",Object.fromEntries(Object.keys(ASPECTS).map(k=>[k,ANAME(k)])),S.panes[0])}
+      ${sel("paneB",Object.assign({"":"— none —"},Object.fromEntries(Object.keys(ASPECTS).map(k=>[k,ANAME(k)]))),S.panes[1]||"")}</div>
+      <span class="desc">Drag the divider to resize · ⇄ swaps · ] toggles orientation.</span></div>
+    <div class="field"><button class="btn" data-ed="open">⌁ ${esc(T("open_profile"))}</button></div>
+    <p class="hint">Preferences persist in this browser only. Hotkeys are underlined in each aspect label; press <span class="kbd">?</span> for the full legend.</p></div>`;}
+
+/* ===== legend ===== */
+function openLegend(){const b=document.getElementById("legBody");document.getElementById("legTitle").textContent=T("legend");
+  const statuses=[["good","passed / nominal"],["run","running"],["warn","warn / stale"],["crit","critical / blocked"],["sec","security-scoped"],["mute","idle / superseded"]];
+  const alts=[["draft","var(--mute)"],["plan","var(--accent)"],["task","var(--run)"],["change-set","var(--good)"],["set","var(--sec)"],["origin","var(--warn)"]];
+  const keys=[["f / s / l","Fleet · Spine · Lineage"],["g / e / c","Governance · Evidence · Containment"],["b / p / t","Board · Pieces · Timeline"],["/ or ⌘K","command palette"],["?","this legend"],[", ","settings"],["u","UI profile editor"],["[","back"],["]","toggle split orientation"],["\\","swap panes"],["Esc","close overlay"]];
+  b.innerHTML=`<div class="leg-grid">
+    <div><div class="sectionh">Status</div>${statuses.map(([k,l])=>`<div class="leg-item">${pill(k,k)}<span>${l}</span></div>`).join("")}</div>
+    <div><div class="sectionh">Altitudes</div>${alts.map(([k,c])=>`<div class="leg-item"><span class="sw" style="background:${c}"></span><span>${k}</span></div>`).join("")}</div>
+    <div><div class="sectionh">Verbosity</div><div class="leg-item">Compact — icons + badges + tooltips</div><div class="leg-item">Standard — + labels</div><div class="leg-item">Verbose — + extra badges & absolute times</div></div>
+    <div style="grid-column:1/-1"><div class="sectionh">Keyboard</div>${keys.map(([k,l])=>`<div class="keytab"><span>${l}</span><span class="kbd">${esc(k)}</span></div>`).join("")}</div></div>`;
+  document.getElementById("legendScrim").classList.add("show");}
+
+/* ===== UI profile editor (CSS source <-> visual, 1:1) ===== */
+function openEditor(){buildTpl();renderEditor();document.getElementById("edTitle").textContent=T("profile");
+  document.getElementById("edHint").textContent="The profile is a set of CSS custom-property overrides. Edit the source or the swatches — they stay in sync and apply live. Load a theme as a template, then tweak.";
+  document.getElementById("edScrim").classList.add("show");}
+function buildTpl(){document.getElementById("tplSel").innerHTML=Object.entries(TPL_NAMES).map(([k,l])=>`<option value="${k}">load: ${esc(l)}</option>`).join("");}
+function profileToSrc(){return TOKENS.filter(t=>S.profile[t]).map(t=>`${t}: ${S.profile[t]};`).join("\n");}
+function srcToProfile(src){const p={};src.replace(/(--[\w-]+)\s*:\s*([^;]+);?/g,(m,k,v)=>{k=k.trim();v=v.trim();if(TOKENS.includes(k))p[k]=v;return m;});S.profile=p;}
+function curVal(t){if(S.profile[t])return S.profile[t];const ov=TEMPLATES[S.access]||{};if(ov[t])return ov[t];
+  try{return getComputedStyle(document.documentElement).getPropertyValue(t).trim()||"#888888";}catch(_){return"#888888";}}
+function toHex(v){v=(v||"").trim();if(/^#([0-9a-f]{6})$/i.test(v))return v;if(/^#([0-9a-f]{3})$/i.test(v))return"#"+v.slice(1).split("").map(c=>c+c).join("");
+  const m=v.match(/rgba?\(([^)]+)\)/);if(m){const[r,g,b]=m[1].split(",").map(x=>parseInt(x));return"#"+[r,g,b].map(x=>(x||0).toString(16).padStart(2,"0")).join("");}return"#888888";}
+function renderEditor(){document.getElementById("edSrc").value=profileToSrc();
+  document.getElementById("edVis").innerHTML=TOKENS.map(t=>{const v=curVal(t);return `<div class="tokrow"><span class="tk">${t}</span><span class="hex">${esc(v)}</span><input type="color" data-tok="${t}" value="${toHex(v)}"></div>`;}).join("");
+  document.getElementById("edSrcH").textContent="CSS source — the profile is these tokens"; document.getElementById("edVisH").textContent="Visual — same tokens, 1:1";}
+function closeEditor(){document.getElementById("edScrim").classList.remove("show");}
+
+/* ===== palette ===== */
+const PAL_ACTIONS=[
+  ...Object.keys(ASPECTS).map(k=>({ico:ASPECTS[k].ico,label:"Go to "+ANAME(k),tag:k,run:()=>soloAspect(k)})),
+  ...Object.entries(WORKSHEETS).map(([k,w])=>({ico:"▦",label:"Worksheet: "+w.name,tag:w.panes.join(" | "),run:()=>setWorksheet(k)})),
+  {ico:"⚙",label:"Settings",tag:",",run:openSettings},{ico:"?",label:"Legend & shortcuts",tag:"?",run:openLegend},{ico:"⌁",label:"UI profile editor",tag:"u",run:openEditor},
+];
+function palIndex(){return [...PAL_ACTIONS,
+  ...DATA.sessions.map(s=>({ico:"◉",label:s.name,tag:s.id,run:()=>openDetail(s.id)})),
+  ...DATA.changesets.map(c=>({ico:"▤",label:c.name,tag:c.id,run:()=>openDetail(c.id)})),
+  ...DATA.sets.map(x=>({ico:"⇲",label:x.name,tag:x.id,run:()=>openDetail(x.id)})),
+  ...DATA.decisions.map(x=>({ico:"⚖",label:x.title,tag:x.id,run:()=>openDetail(x.id)})),
+  ...DATA.pieces.map(p=>({ico:"✎",label:p.name,tag:p.id,run:()=>openDetail(p.id)})),
+  ...DATA.frog.tasks.map(t=>({ico:"▦",label:t.title,tag:t.id,run:()=>openDetail(t.id)})),
+  ...DATA.lineage.nodes.map(n=>({ico:"⑃",label:n.label,tag:n.id,run:()=>openDetail(n.id)}))];}
+let PAL_CACHE=[];
+function openPal(){document.getElementById("palScrim").classList.add("show");const i=document.getElementById("palInput");i.value="";S.palIdx=0;fillPal("");setTimeout(()=>i.focus(),10);}
+function closePal(){document.getElementById("palScrim").classList.remove("show");}
+function fillPal(q){q=q.toLowerCase();PAL_CACHE=palIndex().filter(x=>(x.label+" "+x.tag).toLowerCase().includes(q)).slice(0,40);
+  const list=document.getElementById("palList");
+  list.innerHTML=PAL_CACHE.length?PAL_CACHE.map((x,i)=>`<div class="pal-item ${i===S.palIdx?'active':''}" data-i="${i}"><span class="ico">${x.ico}</span><span class="grow">${esc(x.label)}</span><span class="tag">${esc(x.tag)}</span></div>`).join(""):`<div class="pal-empty">No matches</div>`;}
+function runPal(i){const x=PAL_CACHE[i];if(x){closePal();x.run();}}
+
+/* ===== actions ===== */
+function setWorksheet(k){pushNav();S.worksheet=k;S.panes=[...WORKSHEETS[k].panes];S.contain=null;S.sel=null;savePrefs();render();}
+function soloAspect(k){pushNav();S.worksheet="";S.panes=[k];if(k!=="containment")S.contain=null;S.sel=null;savePrefs();render();}
+function goBack(){const s=S.nav.pop();if(!s)return;S.panes=s.panes;S.sel=s.sel;S.contain=s.contain;S.worksheet=s.worksheet;
+  if(S.sel){openDetail(S.sel);}else{document.getElementById("detail").classList.remove("show");document.getElementById("scrim").classList.remove("show");render();}}
+function toast(msg){const t=document.createElement("div");t.textContent=msg;t.style.cssText=`position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:95;background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);max-width:90vw`;
+  document.body.appendChild(t);setTimeout(()=>{t.style.transition="opacity .3s";t.style.opacity="0";},2200);setTimeout(()=>t.remove(),2600);}
+function setPref(name,val){
+  if(name==="verbosity")val=+val;
+  if(name==="paneA"){S.panes[0]=val;}
+  else if(name==="paneB"){if(val)S.panes[1]=val;else S.panes=[S.panes[0]];}
+  else S[name]=val;
+  S.worksheet=""; applyTheme();savePrefs();render();
+  if(document.getElementById("settings").classList.contains("show"))openSettings();}
+
+/* ===== events ===== */
+document.addEventListener("click",e=>{
+  const back=e.target.closest("#backBtn");if(back){goBack();return;}
+  const asp=e.target.closest("[data-aspect]");if(asp){e.preventDefault();soloAspect(asp.dataset.aspect);return;}
+  const ws=e.target.closest("[data-ws]");if(ws){setWorksheet(ws.dataset.ws);return;}
+  const sw=e.target.closest("[data-swap]");if(sw){S.panes.reverse();S.split=1-S.split;savePrefs();render();return;}
+  const or=e.target.closest("[data-orient]");if(or){S.orient=S.orient==="v"?"h":"v";savePrefs();render();return;}
+  const so=e.target.closest("[data-solo]");if(so){soloAspect(so.dataset.solo);return;}
+  if(e.target.closest("[data-contain-back]")){S.contain=null;render();return;}
+  const cont=e.target.closest("[data-contain]");if(cont){pushNav();S.contain=cont.dataset.contain;render();return;}
+  const node=e.target.closest("[data-node]");if(node){pushNav();openDetail(node.dataset.node);return;}
+  const piv=e.target.closest("[data-pivot]");if(piv){const selx=piv.dataset.sel,tgt=piv.dataset.pivot;pushNav();
+    if(tgt==="containment"&&selx){S.worksheet="";S.panes=["containment"];S.contain=selx;closeDetail();return;}
+    S.worksheet="";S.panes=[tgt];if(tgt!=="containment")S.contain=null; if(selx){openDetail(selx);}else{S.sel=null;closeDetail();} return;}
+  const sgb=e.target.closest(".seg button");if(sgb){const name=sgb.closest("[data-seg]").dataset.seg;setPref(name,sgb.dataset.val);return;}
+  const edb=e.target.closest("[data-ed]");if(edb){const a=edb.dataset.ed;
+    if(a==="open"){closeSettings();openEditor();}
+    if(a==="save"){savePrefs();toast("UI profile saved to this browser");}
+    if(a==="reset"){S.profile={};applyTheme();renderEditor();render();toast("Profile cleared");}
+    return;}
+  const close=e.target.closest("[data-close]");if(close){const w=close.dataset.close;
+    if(w==="detail")closeDetail();if(w==="settings")closeSettings();if(w==="legend")document.getElementById("legendScrim").classList.remove("show");if(w==="editor")closeEditor();return;}
+  if(e.target.id==="scrim"){closeDetail();closeSettings();return;}
+  if(e.target.id==="palScrim"){closePal();return;}
+  if(e.target.id==="legendScrim"){document.getElementById("legendScrim").classList.remove("show");return;}
+  if(e.target.id==="edScrim"){closeEditor();return;}
+  const pi=e.target.closest(".pal-item");if(pi){runPal(+pi.dataset.i);return;}
+  const tb=e.target.closest("[data-toast]");if(tb){toast(tb.dataset.toast);return;}
+  if(e.target.closest("#palOpen")){openPal();return;}
+  if(e.target.closest("#setBtn")){openSettings();return;}
+  if(e.target.closest("#legendBtn")){openLegend();return;}
+});
+document.addEventListener("change",e=>{
+  const st=e.target.closest("[data-set]");if(st){setPref(st.dataset.set,st.value);return;}
+  if(e.target.id==="roleSel"){S.role=e.target.value;S.contain=null;savePrefs();closeDetail();return;}
+  if(e.target.id==="timeSel"){S.time=e.target.value;S.contain=null;savePrefs();closeDetail();return;}
+  if(e.target.id==="tplSel"){S.profile=Object.assign({},TEMPLATES[e.target.value]||{});applyTheme();renderEditor();render();return;}
+  const tok=e.target.closest("[data-tok]");if(tok){S.profile[tok.dataset.tok]=tok.value;applyTheme();renderEditor();render();return;}
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="palInput"){S.palIdx=0;fillPal(e.target.value);}
+  if(e.target.id==="edSrc"){srcToProfile(e.target.value);applyTheme();
+    document.getElementById("edVis").innerHTML=TOKENS.map(t=>{const v=curVal(t);return `<div class="tokrow"><span class="tk">${t}</span><span class="hex">${esc(v)}</span><input type="color" data-tok="${t}" value="${toHex(v)}"></div>`;}).join("");
+    render();}
+});
+document.addEventListener("keydown",e=>{
+  const tag=document.activeElement&&document.activeElement.tagName;const typing=tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT";
+  const palOpen=document.getElementById("palScrim").classList.contains("show");
+  if(e.key==="Escape"){closePal();closeDetail();closeSettings();document.getElementById("legendScrim").classList.remove("show");closeEditor();return;}
+  if(palOpen){if(e.key==="ArrowDown"){e.preventDefault();S.palIdx=Math.min(S.palIdx+1,PAL_CACHE.length-1);fillPal(document.getElementById("palInput").value);}
+    if(e.key==="ArrowUp"){e.preventDefault();S.palIdx=Math.max(S.palIdx-1,0);fillPal(document.getElementById("palInput").value);}
+    if(e.key==="Enter"){e.preventDefault();runPal(S.palIdx);}return;}
+  if(typing)return;
+  if(e.key==="/"||((e.key==="k")&&(e.metaKey||e.ctrlKey))){e.preventDefault();openPal();return;}
+  if(e.key==="?"){openLegend();return;}
+  if(e.key===","){openSettings();return;}
+  if(e.key==="u"){openEditor();return;}
+  if(e.key==="["){goBack();return;}
+  if(e.key==="]"){S.orient=S.orient==="v"?"h":"v";savePrefs();render();return;}
+  if(e.key==="\\"){if(S.panes.length>1){S.panes.reverse();S.split=1-S.split;savePrefs();render();}return;}
+  const hit=Object.keys(ASPECTS).find(k=>ASPECTS[k].key===e.key.toLowerCase());
+  if(hit){soloAspect(hit);}
+});
+/* draggable resizer */
+let drag=null;
+document.addEventListener("pointerdown",e=>{const rz=e.target.closest("[data-rz]");if(rz){drag=document.getElementById("stage");drag.setPointerCapture?.(e.pointerId);e.preventDefault();}});
+document.addEventListener("pointermove",e=>{if(!drag)return;const r=drag.getBoundingClientRect();
+  let f=S.orient==="v"?(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height;f=Math.max(.2,Math.min(.8,f));S.split=f;
+  const panes=drag.querySelectorAll(".pane");if(panes[0])panes[0].style.flex="1 1 "+(f*100)+"%";if(panes[1])panes[1].style.flex="1 1 "+((1-f)*100)+"%";});
+document.addEventListener("pointerup",()=>{if(drag){savePrefs();drag=null;}});
+
+/* ===== boot ===== */
+function boot(){
+  loadPrefs();
+  document.getElementById("roleSel").innerHTML=Object.entries(ROLES).map(([v,l])=>`<option value="${v}" ${S.role===v?'selected':''}>${esc(l)}</option>`).join("");
+  document.getElementById("timeSel").innerHTML=Object.entries(TIMES).map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("");
+  applyTheme();render();tickClock();clockTimer=setInterval(tickClock,1000);
+}
+boot();
+</script>

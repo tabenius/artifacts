@@ -1,0 +1,22 @@
+# Dash UX prototypes
+
+Clickable prototypes of the Dash operations UI (see `../DASH-UX.md`). Each file is a
+self-contained HTML page — open it in a browser, no build. They are snapshots of a
+sequence; the newest is also kept live as a published artifact.
+
+Indexed by sequence number + a slug of the main additions that step introduced.
+
+| # | file | main additions |
+|---|------|----------------|
+| 01 | `01-aspect-shell.html` | the aspect shell — one-graph/many-aspects projection engine; Fleet, Spine, Lineage, Governance, Evidence, Containment (full cordon console), Pieces, Timeline; worksheets (split panes), command palette, drill-and-pivot detail, per-viewer fail-closed resolution, time replay |
+| 02 | `02-settings-themes-reconfig.html` | settings: base theme + accessibility/colour-vision themes (Wong-safe + high contrast) via token overrides; 3 verbosity levels; language (en/sv/de); time zone + live clock; legend with keyboard hotkeys (underlined mnemonics); breadcrumbs + back; vertical/horizontal splits with draggable resizer + pane swap + pane picker; a CSS-source ⇄ visual UI profile editor with theme templates; a Board aspect (Frog-projection Kanban, read-only) |
+
+## Conventions
+
+- One file per step; never rewrite an earlier file — add the next number.
+- Slug = kebab-case of the step's headline additions.
+- Preferences in the prototypes persist to `localStorage` only (per-viewer), never shared.
+- These are design prototypes with synthetic data; governed actions toast rather than mutate.
+
+Interim home — like the rest of `doc/plans/`, these live here until a durable store
+exists in rbq / rebsync / r2.
