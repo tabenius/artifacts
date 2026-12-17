@@ -2,6 +2,24 @@
 
 A portable example piece for [Infini-canvas](../INFINI-CANVAS.md). [Download the interactive copy](fleet.html) using GitHub’s **Download raw file** button, then open it locally. [Inspect the graph data](fleet.json).
 
+## Keyboard and appearance
+
+The standalone viewer starts with the map focused. Click a toolbar button or card to return focus to the visible map. Embedded copies wait for interaction. Tab moves through controls normally.
+
+| Key | Action |
+|---|---|
+| 1 / 2 | Storage / Products |
+| H J K L or arrows | Pan left, down, up, right |
+| + or = / − | Zoom in / out |
+| F / R | Fit original frame / reset positions and view |
+| N | Focus node picker. Use arrows, then Enter to return to the map. |
+| Esc | Return focus to the map |
+| T | Cycle Gruvbox Dark, Solarized Light and Monochrome Paper |
+
+The viewer uses [RAGBAZ fragment palettes](https://github.com/tabenius/ragbaz-common/blob/0340a1f47acaa90eb737fdef3f87f0175e076137/packages/fragment/themes.json). The initial light or dark choice follows your device. A manual selection is saved locally when available. Moving cards changes only this tab.
+
+To check the downloaded viewer with Playwright for Python and Chromium installed, run `python test_fleet.py` from this directory.
+
 ## 01 · Storage and data models
 
 ![Four storage and verification lanes](storage.svg)
