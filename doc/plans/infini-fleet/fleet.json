@@ -1,0 +1,489 @@
+{
+  "schema": "ragbaz.infini.example.v0",
+  "views": [
+    {
+      "title": "From source to recovery",
+      "subtitle": "Read across each lane  /  solid = tested Git route   ·   dashed = proposed composition",
+      "groups": [
+        "Source",
+        "Representation",
+        "Persistence or proof",
+        "Use & verify"
+      ],
+      "nodes": [
+        {
+          "id": "s00",
+          "label": "Pieces",
+          "detail": "Document revision",
+          "term": "Body + attachment refs",
+          "x": 42,
+          "y": 195,
+          "color": "#007672",
+          "description": ""
+        },
+        {
+          "id": "s01",
+          "label": "Export",
+          "detail": "Selected representation",
+          "term": "Markdoc + media",
+          "x": 337,
+          "y": 195,
+          "color": "#20649b",
+          "description": ""
+        },
+        {
+          "id": "s02",
+          "label": "Private store",
+          "detail": "Versioned objects",
+          "term": "Per-viewer grants",
+          "x": 632,
+          "y": 195,
+          "color": "#925017",
+          "description": ""
+        },
+        {
+          "id": "s03",
+          "label": "Reading copy",
+          "detail": "Projected by common",
+          "term": "SVG + text alternative",
+          "x": 927,
+          "y": 195,
+          "color": "#795499",
+          "description": ""
+        },
+        {
+          "id": "s10",
+          "label": "Git repository",
+          "detail": "Frog repo identity",
+          "term": "Refs + committed bytes",
+          "x": 42,
+          "y": 350,
+          "color": "#007672",
+          "description": ""
+        },
+        {
+          "id": "s11",
+          "label": "rbq Git layer",
+          "detail": "Bundle manifest",
+          "term": "Base + prerequisites",
+          "x": 337,
+          "y": 350,
+          "color": "#20649b",
+          "description": ""
+        },
+        {
+          "id": "s12",
+          "label": "Dash / R2",
+          "detail": "Source namespace",
+          "term": "Chunks + manifests",
+          "x": 632,
+          "y": 350,
+          "color": "#925017",
+          "description": ""
+        },
+        {
+          "id": "s13",
+          "label": "Fresh restore",
+          "detail": "RebSync verification",
+          "term": "Compare refs + fsck",
+          "x": 927,
+          "y": 350,
+          "color": "#795499",
+          "description": ""
+        },
+        {
+          "id": "s20",
+          "label": "Mneme",
+          "detail": "Curated assertion",
+          "term": "Origin + validity",
+          "x": 42,
+          "y": 505,
+          "color": "#007672",
+          "description": ""
+        },
+        {
+          "id": "s21",
+          "label": "Scope filter",
+          "detail": "User, team or repo",
+          "term": "Review + authorization",
+          "x": 337,
+          "y": 505,
+          "color": "#20649b",
+          "description": ""
+        },
+        {
+          "id": "s22",
+          "label": "Encrypted replica",
+          "detail": "Proposed rbq transfer",
+          "term": "Revision + tombstone",
+          "x": 632,
+          "y": 505,
+          "color": "#925017",
+          "description": ""
+        },
+        {
+          "id": "s23",
+          "label": "Dash recall",
+          "detail": "Authorized projection",
+          "term": "Explain conflicts",
+          "x": 927,
+          "y": 505,
+          "color": "#795499",
+          "description": ""
+        },
+        {
+          "id": "s30",
+          "label": "Rebekah / Frog",
+          "detail": "Run + task",
+          "term": "Policy input from Ephor",
+          "x": 42,
+          "y": 660,
+          "color": "#007672",
+          "description": ""
+        },
+        {
+          "id": "s31",
+          "label": "WeftMark",
+          "detail": "Change set evidence",
+          "term": "Explicit bindings",
+          "x": 337,
+          "y": 660,
+          "color": "#20649b",
+          "description": ""
+        },
+        {
+          "id": "s32",
+          "label": "Nostoi",
+          "detail": "Audit chain",
+          "term": "Check trusted head",
+          "x": 632,
+          "y": 660,
+          "color": "#925017",
+          "description": ""
+        },
+        {
+          "id": "s33",
+          "label": "Review",
+          "detail": "Operator decision",
+          "term": "Record freshness",
+          "x": 927,
+          "y": 660,
+          "color": "#795499",
+          "description": ""
+        }
+      ],
+      "edges": [
+        {
+          "source": "s00",
+          "target": "s01",
+          "label": "exports",
+          "proposed": true
+        },
+        {
+          "source": "s01",
+          "target": "s02",
+          "label": "places",
+          "proposed": true
+        },
+        {
+          "source": "s02",
+          "target": "s03",
+          "label": "resolves",
+          "proposed": true
+        },
+        {
+          "source": "s10",
+          "target": "s11",
+          "label": "exports",
+          "proposed": false
+        },
+        {
+          "source": "s11",
+          "target": "s12",
+          "label": "places",
+          "proposed": false
+        },
+        {
+          "source": "s12",
+          "target": "s13",
+          "label": "resolves",
+          "proposed": false
+        },
+        {
+          "source": "s20",
+          "target": "s21",
+          "label": "exports",
+          "proposed": true
+        },
+        {
+          "source": "s21",
+          "target": "s22",
+          "label": "places",
+          "proposed": true
+        },
+        {
+          "source": "s22",
+          "target": "s23",
+          "label": "resolves",
+          "proposed": true
+        },
+        {
+          "source": "s30",
+          "target": "s31",
+          "label": "exports",
+          "proposed": true
+        },
+        {
+          "source": "s31",
+          "target": "s32",
+          "label": "places",
+          "proposed": true
+        },
+        {
+          "source": "s32",
+          "target": "s33",
+          "label": "resolves",
+          "proposed": true
+        }
+      ]
+    },
+    {
+      "title": "People, products & responsibilities",
+      "subtitle": "Working groups by function  /  lines indicate membership, not reporting relationships",
+      "nodes": [
+        {
+          "id": "p0",
+          "label": "Pieces",
+          "detail": "Writing & sharing",
+          "term": "Piece · document",
+          "description": "Authors compose documents and control sharing. Attachments have their own rights.",
+          "repo": "tabenius/pieces.ragbaz",
+          "x": 42,
+          "y": 195,
+          "color": "#007672"
+        },
+        {
+          "id": "p1",
+          "label": "ragbaz-common",
+          "detail": "Shared components",
+          "term": "Markdoc · renderer",
+          "description": "Component authors maintain notation contracts, lazy renderers and accessible reading copies.",
+          "repo": "tabenius/ragbaz-common",
+          "x": 42,
+          "y": 350,
+          "color": "#007672"
+        },
+        {
+          "id": "p2",
+          "label": "Dash",
+          "detail": "Operator workspace",
+          "term": "Dashboard · projection",
+          "description": "Operators inspect authorized views, approve pairings and mediate repository access.",
+          "repo": "RAGBAZ/ragbaz-dash",
+          "x": 42,
+          "y": 505,
+          "color": "#007672"
+        },
+        {
+          "id": "p3",
+          "label": "Frog",
+          "detail": "Repositories & tasks",
+          "term": "Task · assignment",
+          "description": "Project maintainers bind work to repository identities and assign tasks.",
+          "repo": "tabenius/frog",
+          "x": 337,
+          "y": 195,
+          "color": "#20649b"
+        },
+        {
+          "id": "p4",
+          "label": "Rebekah",
+          "detail": "Agent orchestration",
+          "term": "Run · workspace",
+          "description": "Operators coordinate agents, execution environments and review.",
+          "repo": "tabenius/rebekah",
+          "x": 337,
+          "y": 350,
+          "color": "#20649b"
+        },
+        {
+          "id": "p5",
+          "label": "WeftMark",
+          "detail": "Evidence & review",
+          "term": "Weft · woven lineage",
+          "description": "Reviewers connect change sets to provenance and evidence.",
+          "repo": "tabenius/WeftMark",
+          "x": 337,
+          "y": 505,
+          "color": "#20649b"
+        },
+        {
+          "id": "p6",
+          "label": "Ephor",
+          "detail": "AI governance",
+          "term": "Overseer · Glither",
+          "description": "Policy owners define constraints and human review. Ephor is the working fleet name here.",
+          "repo": "tabenius/BAZ.AI-Governance",
+          "x": 632,
+          "y": 195,
+          "color": "#925017"
+        },
+        {
+          "id": "p7",
+          "label": "Nostoi",
+          "detail": "Audit chains",
+          "term": "Returns · chain head",
+          "description": "Auditors verify chain consistency against a trusted head. Integrity alone cannot prove truth.",
+          "repo": "tabenius/nostoi",
+          "x": 632,
+          "y": 350,
+          "color": "#925017"
+        },
+        {
+          "id": "p8",
+          "label": "Mneme",
+          "detail": "Attributed recall",
+          "term": "Memory · assertion",
+          "description": "Knowledge curators preserve attribution, uncertainty and conflicting claims.",
+          "repo": "tabenius/mneme",
+          "x": 632,
+          "y": 505,
+          "color": "#925017"
+        },
+        {
+          "id": "p9",
+          "label": "rbq / RebSync",
+          "detail": "Preservation & recovery",
+          "term": "RBQ · CLI / engine",
+          "description": "Device owners select, transfer and restore snapshots. rbq is the command-line interface.",
+          "repo": "tabenius/rebsync",
+          "x": 927,
+          "y": 195,
+          "color": "#795499"
+        },
+        {
+          "id": "p10",
+          "label": "Artifacts",
+          "detail": "Portable examples",
+          "term": "Collection · package",
+          "description": "Maintainers preserve shared plans, contracts and qualification examples.",
+          "repo": "tabenius/artifacts",
+          "x": 927,
+          "y": 350,
+          "color": "#795499"
+        },
+        {
+          "id": "p11",
+          "label": "Forge",
+          "detail": "Build coordination",
+          "term": "Workshop · CI",
+          "description": "Builders organize runs and observations. Forge lives within the artifacts repository.",
+          "repo": "tabenius/artifacts/tree/main/Forge",
+          "x": 927,
+          "y": 505,
+          "color": "#795499"
+        },
+        {
+          "id": "g0",
+          "label": "Author & inspect",
+          "x": 42,
+          "y": 115,
+          "color": "#007672",
+          "group": true
+        },
+        {
+          "id": "g1",
+          "label": "Coordinate work",
+          "x": 337,
+          "y": 115,
+          "color": "#20649b",
+          "group": true
+        },
+        {
+          "id": "g2",
+          "label": "Govern & recall",
+          "x": 632,
+          "y": 115,
+          "color": "#925017",
+          "group": true
+        },
+        {
+          "id": "g3",
+          "label": "Build & preserve",
+          "x": 927,
+          "y": 115,
+          "color": "#795499",
+          "group": true
+        }
+      ],
+      "groups": [
+        "Author & inspect",
+        "Coordinate work",
+        "Govern & recall",
+        "Build & preserve"
+      ],
+      "edges": [
+        {
+          "source": "g0",
+          "target": "p0",
+          "label": "includes"
+        },
+        {
+          "source": "g0",
+          "target": "p1",
+          "label": "includes"
+        },
+        {
+          "source": "g0",
+          "target": "p2",
+          "label": "includes"
+        },
+        {
+          "source": "g1",
+          "target": "p3",
+          "label": "includes"
+        },
+        {
+          "source": "g1",
+          "target": "p4",
+          "label": "includes"
+        },
+        {
+          "source": "g1",
+          "target": "p5",
+          "label": "includes"
+        },
+        {
+          "source": "g2",
+          "target": "p6",
+          "label": "includes"
+        },
+        {
+          "source": "g2",
+          "target": "p7",
+          "label": "includes"
+        },
+        {
+          "source": "g2",
+          "target": "p8",
+          "label": "includes"
+        },
+        {
+          "source": "g3",
+          "target": "p9",
+          "label": "includes"
+        },
+        {
+          "source": "g3",
+          "target": "p10",
+          "label": "includes"
+        },
+        {
+          "source": "g3",
+          "target": "p11",
+          "label": "includes"
+        }
+      ]
+    }
+  ]
+}
