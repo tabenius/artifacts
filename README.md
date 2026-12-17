@@ -2,6 +2,8 @@
 
 Public, portable educational and technical artifacts, organized in independent subdirectories.
 
+Start with [AGENTS.md](AGENTS.md) for shared planning rules and the portable context contract for people and AI tools.
+
 - [The Preservation Atlas](preservation-atlas/README.md) — interactive Markdoc handbook on storage, preservation, recovery, evacuation and evidence.
 - [ragbaz-akka (Linux)](ragbaz-akka-linux/README.md) — OCI builder and CI image for the ragbaz fleet: read-only sources, assembled targets, GitHub-compatible workflow runs, SLSA provenance and an SBOM that states its kernel and runner requirements.
 - [Forge](Forge/README.md) — self-hosted Forgejo with Actions and ForgeFed, forgejo-runner on ragbaz-akka, and the Zot registry and mirror, adapted to the fleet; tools, responsibilities, methodology and alternatives.
