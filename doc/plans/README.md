@@ -18,6 +18,7 @@ directory points at it.
 | `PIECES-EDITOR.md` | the pieces editor (authoring home for drafts): attachments, inline refs, per-viewer permission resolution, share/convert/NDA |
 | `DASH-UX.md` | ground-up Dash UX vision: one-graph/many-aspects projection engine, the aspects, principles, migration |
 | `HYPOMNEMA-MOVE.md` | mneme MVH v2 — quiesce-and-handoff session move semantics |
+| `INTERIM-ORCHESTRATION.md` | temporary three-party coordination rules (PR-as-claim, doc/plans-as-ledger) while the fleet backends are down; folds back into AGENTS.md |
 
 ## Status
 
