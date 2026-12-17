@@ -18,6 +18,7 @@ directory points at it.
 | `PIECES-EDITOR.md` | the pieces editor (authoring home for drafts): attachments, inline refs, per-viewer permission resolution, share/convert/NDA |
 | `DASH-UX.md` | ground-up Dash UX vision: one-graph/many-aspects projection engine, the aspects, principles, migration |
 | `HYPOMNEMA-MOVE.md` | mneme MVH v2 — quiesce-and-handoff session move semantics |
+| `RBQ-SELECTIVE-REPLICATION.md` | selective Git recovery, rbq subscriptions, transfer priorities and Dash views |
 
 ## Status
 
