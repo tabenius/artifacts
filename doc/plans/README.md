@@ -1,0 +1,24 @@
+# doc/plans — drafts and plans (interim home)
+
+This directory is the **owner of drafts and plans** for the suite, for now.
+
+It is a deliberate interim arrangement: until a durable store exists in
+**rbq / rebsync / r2**, all cross-cutting design drafts and plans live here in
+the `artifacts` repo rather than scattered across the individual tool repos
+(WeftMark, mneme, sylvae, …). When the store lands, these move into it and this
+directory points at it.
+
+## Contents
+
+| doc | what it is |
+|-----|------------|
+| `PROVENANCE-ENVELOPE.md` | the shared `provenance.edge.v1` envelope — the common wire shape the others build on |
+| `PROVENANCE-CROSS-BOUNDARY.md` | provenance for code that moves between repos / branches off into another project |
+| `PROVENANCE-ALTITUDES.md` | draft → plan → task → change set → set ancestry (both §7 decisions resolved) |
+| `DRAFT-PAD.md` | the Dash draft pad: authoring home for drafts, shareable links, convert-to-conversation, NDA |
+| `HYPOMNEMA-MOVE.md` | mneme MVH v2 — quiesce-and-handoff session move semantics |
+
+## Status
+
+All are **drafts pending review**, not settled contracts. They reference each
+other by co-located filename within this directory.
