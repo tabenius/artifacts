@@ -1,10 +1,12 @@
 // Scoped implementation of the read-session/staging semantics in
 // ragbaz:substrate@0.1.0; asynchronous JS host binding, not a component ABI.
 import {check,sha256,concat,chunkKey,recipeId} from './vfs.js';
+import {declareCapabilities} from './capabilities.js';
 const exact=(n)=>typeof n==='bigint'&&n>=0n&&n<=BigInt(Number.MAX_SAFE_INTEGER);
 export function createScopedContent(vfs,{readCredit=1024*1024,stageBudget=16*1024*1024}={}){
  check(Number.isSafeInteger(readCredit)&&readCredit>0&&Number.isSafeInteger(stageBudget)&&stageBudget>0,'invalid host policy');
  const policy=Object.freeze({preferredReadBytes:BigInt(readCredit),maximumCallBytes:BigInt(Math.max(readCredit,stageBudget)),maximumOperationBytes:BigInt(stageBudget),deadlineMs:undefined});
+ const capabilities=declareCapabilities({atomicCreateIfAbsent:true,boundedRangeRead:true,durablePublication:false,transactions:false,resumable:false,maximumObjectBytes:BigInt(Math.min(stageBudget,17592186044416)),encryptedAtRest:false,independentRecovery:false,scope:'selected memory content session; whole-object verification before range delivery; chunk limit also 64 MiB',rangeMode:'buffered-verified',recovery:'none'});
  const staged=new Map(),recipes=new Map();let retained=0,reserved=0;
  const byId=id=>{const recipe=recipes.get(id)??vfs.list().find(x=>x.recipe_id===id)?.recipe;check(recipe,'recipe not in selected capability');return structuredClone(recipe);};
  async function readChunk(ref){const key=chunkKey(ref);check(ref.domain===vfs.domain,'chunk outside selected domain');const b=staged.get(key)??await vfs.readChunk(ref);check(b&&b.length===ref.size&&await sha256(b)===ref.sha256,'missing or invalid chunk');return b.slice();}
@@ -43,5 +45,5 @@ export function createScopedContent(vfs,{readCredit=1024*1024,stageBudget=16*102
  async function publishRecipe(recipe){recipe=structuredClone(recipe);check(recipe.domain===vfs.domain&&recipe.size<=stageBudget,'recipe outside selected domain or budget');const id=await recipeId(recipe);await readRecipe(recipe);check(recipes.has(id)||recipes.size<512,'recipe catalogue budget exceeded');recipes.set(id,recipe);return id;}
  // Reader and writer are separately selectable by the host. A recipe ID
  // alone does not grant access. No file path or store key in reader calls.
- return {reader:Object.freeze({domain:()=>vfs.domain,capabilities:()=>vfs.capabilities,loadRecipe:byId,verifyChunk:async ref=>{await readChunk(ref);},openBlob,openChunk,openPlacement:()=>{throw Error('physical placement unavailable in memory host');}}),writer:Object.freeze({domain:()=>vfs.domain,stageChunk,publishRecipe,publishPack:()=>{throw Error('pack publication unavailable in memory host');}})};
+ return {reader:Object.freeze({domain:()=>vfs.domain,capabilities:()=>capabilities,loadRecipe:byId,verifyChunk:async ref=>{await readChunk(ref);},openBlob,openChunk,openPlacement:()=>{throw Error('physical placement unavailable in memory host');}}),writer:Object.freeze({domain:()=>vfs.domain,capabilities:()=>capabilities,stageChunk,publishRecipe,publishPack:()=>{throw Error('pack publication unavailable in memory host');}})};
 }

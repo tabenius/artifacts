@@ -102,3 +102,20 @@ There is no encrypted replica, per-root GC or automatic migration of legacy
 root IDs. Browser quota and origin eviction remain material.
 
 New roots verify their derived identity at restore. The legacy root ID is an explicit exception. Completed outputs may be retrieved under a newer builder after verifying recorded identities; resuming computation requires the originally pinned builder. A v1 database upgrade is additive and qualified with a real browser fixture. Cross-tab lock contention does not modify job state.
+
+## Explicit substrate guarantees (capabilities/1)
+
+The runtime descriptors in `src/capabilities.js` are mandatory for the
+builder adapters and exposed in the UI. No generic host may inherit stronger
+claims from a storage engine. Limits describe admitted logical payload size
+(archive or JSON body as stated), not free capacity; quota can still refuse.
+
+| Substrate | Atomic creation | Durable | Range | Transactions | Max logical payload | Encryption | Recovery |
+|---|---|---|---|---|---|---|---|
+| VFS | serialized put | no | no | no | configured budget and recipe bound | no | explicit verified snapshot |
+| Scoped sessions | immutable staged chunk | no | verified buffered | no | stage budget, chunks ≤64 MiB | no | none |
+| IndexedDB source | yes | no | no | source/root/selection | 32 MiB ZIP | no | local verified restore |
+| IndexedDB inbox | UUID receipt | no | no | receipt/state/ack | 256 KiB JSON | no | local replay |
+| IndexedDB jobs | job receipt | no | no | job/output + inbox | 32 MiB ZIP | no | explicit retry/verified retrieval |
+
+No row promises independent recovery. The origin may be cleared or evicted.

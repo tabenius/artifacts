@@ -4,7 +4,9 @@ import {buildAtlas} from './build.js';
 import {BuildJobs} from './build-jobs.js';
 import {PersistentSource} from './local-store.js';
 import {trusted} from './installed.generated.js';
+import {browserSourceCapabilities,browserInboxCapabilities,buildJobCapabilities} from './capabilities.js';
 const $=id=>document.getElementById(id);
+$('substrate-capabilities').textContent=JSON.stringify([browserSourceCapabilities,browserInboxCapabilities,buildJobCapabilities],(_,v)=>typeof v==='bigint'?v.toString():v,2);
 let pending=null,sourceDigest=null,sourceVfs=null,sourceArchive=null;const urls=[];
 function status(s){$('status').textContent=s;}
 function resetDownloads(){for(const url of urls)URL.revokeObjectURL(url);urls.length=0;$('downloads').replaceChildren();}
