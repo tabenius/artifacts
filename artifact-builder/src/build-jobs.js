@@ -1,3 +1,4 @@
+import {buildJobCapabilities} from './capabilities.js';
 // Local-only, explicitly retained jobs. Web Locks fences execution across
 // tabs; no elapsed-time lease, remote claim, automatic replay or auto-ack.
 import {openLocalDatabase,transact,request,PersistentSource} from './local-store.js';
@@ -9,6 +10,7 @@ import {trusted} from './installed.generated.js';
 const plugin='atlas-builder',dbName='ragbaz-builder-source-v1';
 const digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 export class BuildJobs{
+ get capabilities(){return buildJobCapabilities;}
  #db;#name;
  constructor(db,name){this.#db=db;this.#name=name;}
  static async open(name=dbName){return new BuildJobs(await openLocalDatabase(name),name);}

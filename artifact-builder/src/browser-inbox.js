@@ -1,3 +1,4 @@
+import {browserInboxCapabilities} from './capabilities.js';
 // Async IndexedDB adapter of unit-core's TransactionalInbox. The
 // supported input is a validated JS object in the safe-integer JSON profile,
 // not arbitrary JSON text. A transport parser must reject precision loss
@@ -34,6 +35,7 @@ async function append(tx,id,body){
  const sequence=previous+1;counter.put(sequence,key);changes.add({sequence,event_uuid:id,state:JSON.parse(body),body,acknowledged:false},sequence);
 }
 export class BrowserInbox{
+ get capabilities(){return browserInboxCapabilities;}
  #db;
  constructor(db){this.#db=db;}
  static async open(name='ragbaz-builder-inbox-v1'){return new BrowserInbox(await openLocalDatabase(name));}

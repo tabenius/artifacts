@@ -1,3 +1,4 @@
+import {browserSourceCapabilities} from './capabilities.js';
 import {check,sha256,VFS,chunkKey} from './vfs.js';
 import {readZip,DEFAULT_POLICY} from './zip.js';
 export const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
@@ -22,7 +23,7 @@ export class PersistentSource {
  #db;
  constructor(db){this.#db=db;}
  static async open(name='ragbaz-builder-source-v1'){return new PersistentSource(await openLocalDatabase(name));}
- get capabilities(){return {atomicRootCommit:true,sessionPersistence:true,durablePublication:false,encryptedAtRest:false,externalBackup:false};}
+ get capabilities(){return browserSourceCapabilities;}
  close(){this.#db.close();}
  async save(vfs,archive,expected){
   check(archive instanceof Uint8Array&&archive.length<=DEFAULT_POLICY.archive,'invalid source archive');archive=archive.slice();

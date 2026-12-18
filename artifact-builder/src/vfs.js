@@ -1,4 +1,5 @@
 // Browser/Node/Deno/Bun portable, ephemeral, domain-scoped CAS.
+import {declareCapabilities} from './capabilities.js';
 const encoder=new TextEncoder();
 export const sha256=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
 export const utf8=s=>encoder.encode(s);
@@ -26,7 +27,7 @@ export class VFS {
   check(hex(domain,32)&&Number.isSafeInteger(budget)&&budget>0&&Number.isInteger(chunkBytes)&&chunkBytes>0&&chunkBytes<=67108864,'invalid VFS policy');this.#domain=domain;this.#limit=budget;this.#chunkBytes=chunkBytes;
  }
  get domain(){return this.#domain;}
- get capabilities(){return {atomicCreateIfAbsent:true,boundedRangeRead:true,durablePublication:false,resumable:false,maximumObjectBytes:BigInt(this.#limit)};}
+ get capabilities(){return declareCapabilities({atomicCreateIfAbsent:true,boundedRangeRead:false,durablePublication:false,transactions:false,resumable:false,maximumObjectBytes:BigInt(Math.min(this.#limit,this.#chunkBytes*262144,17592186044416)),encryptedAtRest:false,independentRecovery:false,scope:'single in-memory VFS logical object; atomic serialized put, no multi-operation transaction',rangeMode:'none',recovery:'explicit-verified-snapshot'});}
  async readChunk(reference){const key=chunkKey(reference);check(reference.domain===this.#domain,'chunk outside selected domain');const b=this.#chunks.get(key);if(!b)return undefined;check(b.length===reference.size&&await sha256(b)===reference.sha256,'chunk integrity failure');return b.slice();}
  snapshot(){
   check(!this.#writing,'VFS write in progress');
