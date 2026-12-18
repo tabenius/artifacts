@@ -28,3 +28,13 @@ test('VFS snapshots reconstruct exactly and refuse corrupt chunks',async()=>{
  const snapshot=vfs.snapshot(),restored=await VFS.restore(snapshot);assert.deepEqual(restored.list(),vfs.list());assert.equal(restored.storedBytes,3);
  snapshot.chunks[0].bytes[0]^=1;await assert.rejects(VFS.restore(snapshot));
 });
+
+test('aggregate read budget is reserved before allocating and released on cancel/end',async()=>{
+ const vfs=new VFS({chunkBytes:4,budget:64}); const file=await vfs.put('a',utf8('12345678'));
+ const {reader}=createScopedContent(vfs,{stageBudget:8,readCredit:4});
+ const first=await reader.openBlob(file.recipe_id,{offset:0n,length:1n});
+ await assert.rejects(reader.openChunk(file.recipe.chunks[0],{offset:0n,length:1n}),/aggregate/);
+ first.cancel();first.cancel();
+ const second=await reader.openBlob(file.recipe_id,{offset:2n,length:0n});assert.equal(second.read(1n).tag,'end');
+ const third=await reader.openChunk(file.recipe.chunks[0],{offset:0n,length:4n});assert.equal(third.read(4n).val.length,4);assert.equal(third.read(1n).tag,'end');
+});

@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: '24'
       - name: Verify the WIT dependency is the exact vendored contract
-        run: cmp artifact-builder/contracts/vendor/rebsync/proposed/wit/substrate.wit evaluations/portable-core/wit/deps/substrate/substrate.wit
+        run: cmp artifact-builder/contracts/vendor/rebsync/proposed/wit-v0.2/substrate.wit evaluations/portable-core/wit/deps/substrate/substrate.wit
       - name: Resolve evaluation dependencies and run native and portable gates
         run: |
           cd evaluations/portable-core

@@ -8,7 +8,7 @@ test('Forge v2 dashboard source matches exact pin',async()=>{
  const pin=JSON.parse(await readFile(new URL('PIN.json',directory),'utf8'));
  assert.equal(pin.repository,'tabenius/ragbaz-common');
  assert.match(pin.commit,/^[a-f0-9]{40}$/);
- assert.deepEqual(Object.keys(pin.files).sort(),['LICENSE','widgets/fleet-dashboard.js','widgets/fleet-dashboard-widget.js','widgets/fleet-observations.js','widgets/fleet-widget.css','content/oci-inspection.js','content/evidence-inspector.js'].sort());
+ assert.deepEqual(Object.keys(pin.files).sort(),['LICENSE','widgets/fleet-dashboard.js','widgets/substrate-report.js','widgets/fleet-dashboard-widget.js','widgets/fleet-observations.js','widgets/fleet-widget.css','content/oci-inspection.js','content/evidence-inspector.js'].sort());
  for(const [name,sha] of Object.entries(pin.files)){
   const bytes=await readFile(new URL(name,directory));
   assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha,name);

@@ -1,4 +1,5 @@
 /** Portable, read-only fleet dashboard projections. No fetching or authority. */
+import {projectSubstrateReport} from './substrate-report.js';
 import {projectFleetDocument} from './fleet-observations.js';
 import {summarizeOciInspection} from '../content/oci-inspection.js';
 import {inspectEvidence} from '../content/evidence-inspector.js';
@@ -41,6 +42,7 @@ export function projectCiSnapshot(value,{now=Date.now(),maxAgeMs=300000}={}){
 
 export function projectEvidenceDocument(value){
  if(!isObject(value))reject();
+ if(value.schema==='ragbaz.substrate-report/1')return projectSubstrateReport(value);
  if(value.schemaVersion==='ragbaz.oci-inspection/v1'){
   const s=summarizeOciInspection(value);
   return s.artifacts.map(a=>row('oci',a.artifactType??'Unspecified OCI artifact','reported-verified',[

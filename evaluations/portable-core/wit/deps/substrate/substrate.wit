@@ -1,5 +1,5 @@
 // Review-stage host interfaces, not an implemented service or legacy wire replacement.
-package ragbaz:substrate@0.1.0;
+package ragbaz:substrate@0.2.0;
 
 interface values {
     type digest = string;
@@ -84,6 +84,9 @@ interface values {
         durable-publication: bool,
         resumable: bool,
         maximum-object-bytes: option<u64>,
+        transactions: bool,
+        encrypted-at-rest: bool,
+        independent-recovery: bool,
     }
 
     /// Limits are chosen by a host/destination policy. None means unspecified,
@@ -134,7 +137,7 @@ interface content-read {
 
 interface content-write {
     use values.{bytes, identifier, digest, service-error, chunk-ref, fixed-recipe,
-        raw-pack-index, write-receipt, transport-policy};
+        raw-pack-index, write-receipt, transport-policy, backend-capabilities};
 
     resource staging {
         policy: func() -> transport-policy;
@@ -149,6 +152,7 @@ interface content-write {
 
     resource writer {
         domain: func() -> identifier;
+        capabilities: func() -> backend-capabilities;
         stage-chunk: func(expected: chunk-ref) -> result<staging, service-error>;
         publish-recipe: func(recipe: fixed-recipe) -> result<digest, service-error>;
         publish-pack: func(index: raw-pack-index) -> result<digest, service-error>;

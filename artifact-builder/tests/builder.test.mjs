@@ -4,7 +4,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {VFS,recipeId,chunkKey,utf8,sha256,ingestDOM} from '../src/vfs.js';
 import {readZip,writeZip} from '../src/zip.js';
-import {buildAtlas} from '../src/build.js';
+import {buildAtlas,manuscriptCapsule} from '../src/build.js';
 import {verifyPackage} from '../scripts/verify.mjs';
 const vector=JSON.parse(await readFile(new URL('../contracts/vendor/rebsync/blob-recipe.v1.vectors.json',import.meta.url)));
 test('RBQ canonical vectors, exact reconstruction and same-domain dedup',async()=>{
@@ -25,6 +25,10 @@ test('installed profile builds and verifies; altered scripts refused; evidence t
  const dir=process.env.ARTIFACT_OUTPUT;assert.ok(dir,'ARTIFACT_OUTPUT required');
  const src=new Uint8Array(await readFile(join(dir,'atlas-source-capsule.zip')));
  const v=await readZip(src),r=await buildAtlas(v,await sha256(src));
+ const edited=await manuscriptCapsule(src,utf8('# Local manuscript\n\nA selected file.\n'));
+ const modified=await readZip(edited);assert.deepEqual(await modified.read('demo/preservation/atlas.md'),utf8('# Local manuscript\n\nA selected file.\n'));
+ assert.notEqual(await sha256(src),await sha256(edited));await assert.rejects(manuscriptCapsule(src,new Uint8Array(512*1024+1)));
+ await assert.rejects(manuscriptCapsule(src,Uint8Array.of(255)));
  const report=await verifyPackage(r.zip,r.statement);assert.equal(report.files,12);
  const wrongSource=structuredClone(r.statement);wrongSource.predicate.source_archive_sha256='0'.repeat(64);
  await assert.rejects(verifyPackage(r.zip,wrongSource),/source archive binding mismatch/);

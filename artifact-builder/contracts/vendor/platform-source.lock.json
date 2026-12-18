@@ -30,6 +30,12 @@
       "commit": "70eff1d9c1e4aa3ca77f8f5eb3552cd01b8534f7",
       "path": "hosts/js/host.mjs",
       "destination": "unit/host.mjs"
+    },
+    {
+      "repository": "tabenius/rebsync",
+      "commit": "0cad2b50a8b96fd16a88bf16dde9af3ff589e4c3",
+      "path": "contracts/proposed/wit-v0.2/substrate.wit",
+      "destination": "rebsync/proposed/wit-v0.2/substrate.wit"
     }
   ]
 }
