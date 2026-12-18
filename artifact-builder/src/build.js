@@ -2,10 +2,20 @@ import {renderDocument,escapeHTML} from '../../preservation-atlas/source-capsule
 import {LAB_IDS} from '../../preservation-atlas/source-capsule/src/content/preservation-models.js';
 import {trusted} from './installed.generated.js';
 import {sha256,utf8,text,check} from './vfs.js';
-import {writeZip} from './zip.js';
+import {readZip,writeZip} from './zip.js';
 import {json,packageEvidence,archiveStatement} from './evidence.js';
 const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
 const ENTRY='demo/preservation/atlas.md';
+// Repackage verified embedded inputs with one explicitly selected manuscript.
+export async function manuscriptCapsule(embedded,manuscript){
+ check(manuscript instanceof Uint8Array&&manuscript.length<=512*1024,'manuscript exceeds profile budget');
+ text(manuscript);
+ const vfs=await readZip(embedded),list=vfs.list();
+ check(JSON.stringify(list.map(x=>x.path))===JSON.stringify(Object.keys(trusted.source).sort()),'embedded capsule does not match installed profile');
+ const files=new Map();
+ for(const item of list){check(item.recipe.sha256===trusted.source[item.path],'embedded capsule input mismatch');files.set(item.path,item.path===ENTRY?manuscript.slice():await vfs.read(item.path));}
+ return writeZip(files);
+}
 export async function buildAtlas(vfs,sourceDigest){
  const list=vfs.list(),expected=Object.keys(trusted.source).sort();
  check(JSON.stringify(list.map(x=>x.path))===JSON.stringify(expected),'source capsule file set differs from installed profile');

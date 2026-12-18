@@ -103,19 +103,20 @@ root IDs. Browser quota and origin eviction remain material.
 
 New roots verify their derived identity at restore. The legacy root ID is an explicit exception. Completed outputs may be retrieved under a newer builder after verifying recorded identities; resuming computation requires the originally pinned builder. A v1 database upgrade is additive and qualified with a real browser fixture. Cross-tab lock contention does not modify job state.
 
-## Explicit substrate guarantees (capabilities/1)
+## Reconciled authoring and fleet boundary
 
-The runtime descriptors in `src/capabilities.js` are mandatory for the
-builder adapters and exposed in the UI. No generic host may inherit stronger
-claims from a storage engine. Limits describe admitted logical payload size
-(archive or JSON body as stated), not free capacity; quota can still refuse.
+The installed Atlas profile accepts exact selected UTF-8 Markdoc manuscript
+bytes, creates a deterministic capsule from verified embedded inputs, and can
+export that source capsule. It does not import arbitrary code or transfer a
+Pieces draft automatically. Dash's /artifact-builder/ shared-origin mount
+disables retention and URL ingestion; standalone builds keep opt-in local
+retention. This is a conservative host policy, not cryptographic account isolation.
+Read sessions reserve aggregate verified-object bytes before reading and release
+on end or cancel. The portable substrate report uses the exact pinned common
+validator and exposes no paths, credentials, or health claims.
 
-| Substrate | Atomic creation | Durable | Range | Transactions | Max logical payload | Encryption | Recovery |
-|---|---|---|---|---|---|---|---|
-| VFS | serialized put | no | no | no | configured budget and recipe bound | no | explicit verified snapshot |
-| Scoped sessions | immutable staged chunk | no | verified buffered | no | stage budget, chunks ≤64 MiB | no | none |
-| IndexedDB source | yes | no | no | source/root/selection | 32 MiB ZIP | no | local verified restore |
-| IndexedDB inbox | UUID receipt | no | no | receipt/state/ack | 256 KiB JSON | no | local replay |
-| IndexedDB jobs | job receipt | no | no | job/output + inbox | 32 MiB ZIP | no | explicit retry/verified retrieval |
-
-No row promises independent recovery. The origin may be cleared or evicted.
+The 0.2 WIT record is now exercised through the portable Rust component
+probe (including maximum u64 and absent values). The async content-resource
+adapter converts exact WIT values, enforces separate grants and returns bounded
+typed errors; synchronous embedding and generated host-resource glue remain
+unqualified. Pack, placement, backup and transfer interfaces are not emulated.

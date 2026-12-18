@@ -14,8 +14,9 @@ const server=createServer(async(req,res)=>{try{
  const path=new URL(req.url,'http://localhost').pathname;
  if(path==='/probe/'){res.setHeader('content-type','text/html');res.end('<!doctype html><script type="module" src="/probe/probe.js"></script>');return;}
  if(path==='/probe/probe.js'){res.setHeader('content-type','text/javascript');res.end(await readFile(join(tmp,'probe.js')));return;}
- const name=path==='/builder/'?'index.html':path.slice('/builder/'.length);
- if(!path.startsWith('/builder/')||!/^(?:META-INF\/)?[a-zA-Z0-9][a-zA-Z0-9.-]*$/.test(name)){res.writeHead(404).end();return;}
+ const mount=path.startsWith('/artifact-builder/')?'/artifact-builder/':'/builder/';
+ const name=path===mount?'index.html':path.slice(mount.length);
+ if(!path.startsWith(mount)||!/^(?:META-INF\/)?[a-zA-Z0-9][a-zA-Z0-9.-]*$/.test(name)){res.writeHead(404).end();return;}
  res.setHeader('content-type',mime[name.split('.').at(-1)]||'application/octet-stream');res.end(await readFile(join(dir,name)));
  }catch{res.writeHead(404).end();}});
 let browser;
@@ -36,5 +37,15 @@ try{
  await page.locator('#saved-jobs').selectOption({index:1});await page.getByRole('button',{name:'Resume or retrieve job'}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Derived archive ready'));
  assert.equal(await page.locator('#output').innerText(),digest);
  assert.equal(await page.locator('#downloads a').count(),4);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
+ await context.setOffline(false);
+ const hostedContext=await browser.newContext({acceptDownloads:true});
+ await hostedContext.addInitScript(()=>{IDBFactory.prototype.open=function(){throw Error('Dash shared mount attempted retained storage');};});
+ const hosted=await hostedContext.newPage();await hosted.goto(origin+'/artifact-builder/');
+ assert.equal(await hosted.locator('#source-retention').isVisible(),false);assert.equal(await hosted.locator('#job-retention').isVisible(),false);
+ await hosted.locator('#manuscript').setInputFiles({name:'piece.mdoc',mimeType:'text/markdown',buffer:Buffer.from('# A selected manuscript\n')});
+ await hosted.locator('#manuscript-load').click();await hosted.waitForFunction(()=>document.querySelector('#status').textContent.includes('Source staged'));
+ assert.ok(JSON.parse(await hosted.locator('#substrate-capabilities').textContent()).substrates.filter(s=>s.id.startsWith('indexeddb')).every(s=>s.configured===false));
+ const downloaded=hosted.waitForEvent('download');await hosted.locator('#export-capsule').click();assert.equal((await downloaded).suggestedFilename(),'source-capsule.zip');
+ await hostedContext.close();
  console.log('Browser persistence, inbox transactions, rollback, corruption refusal and offline build passed');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));await rm(tmp,{recursive:true,force:true});}

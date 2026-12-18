@@ -7,24 +7,30 @@ export function createScopedContent(vfs,{readCredit=1024*1024,stageBudget=16*102
  check(Number.isSafeInteger(readCredit)&&readCredit>0&&Number.isSafeInteger(stageBudget)&&stageBudget>0,'invalid host policy');
  const policy=Object.freeze({preferredReadBytes:BigInt(readCredit),maximumCallBytes:BigInt(Math.max(readCredit,stageBudget)),maximumOperationBytes:BigInt(stageBudget),deadlineMs:undefined});
  const capabilities=declareCapabilities({atomicCreateIfAbsent:true,boundedRangeRead:true,durablePublication:false,transactions:false,resumable:false,maximumObjectBytes:BigInt(Math.min(stageBudget,17592186044416)),encryptedAtRest:false,independentRecovery:false,scope:'selected memory content session; whole-object verification before range delivery; chunk limit also 64 MiB',rangeMode:'buffered-verified',recovery:'none'});
- const staged=new Map(),recipes=new Map();let retained=0,reserved=0;
+ const staged=new Map(),recipes=new Map();let retained=0,reserved=0,readReserved=0;
  const byId=id=>{const recipe=recipes.get(id)??vfs.list().find(x=>x.recipe_id===id)?.recipe;check(recipe,'recipe not in selected capability');return structuredClone(recipe);};
  async function readChunk(ref){const key=chunkKey(ref);check(ref.domain===vfs.domain,'chunk outside selected domain');const b=staged.get(key)??await vfs.readChunk(ref);check(b&&b.length===ref.size&&await sha256(b)===ref.sha256,'missing or invalid chunk');return b.slice();}
  async function readRecipe(recipe){check(recipe.size<=stageBudget,'recipe exceeds host operation budget');const chunks=[];for(const c of recipe.chunks)chunks.push(await readChunk(c));const bytes=concat(chunks);check(bytes.length===recipe.size&&await sha256(bytes)===recipe.sha256,'recipe integrity failure');return bytes;}
- async function session(full,{offset,length}){
+ async function session(full,{offset,length},release){
   check(exact(offset)&&exact(length)&&offset+length<=BigInt(full.length),'invalid range');
   check(full.length<=stageBudget,'read exceeds host operation budget');
   const data=full.slice(Number(offset),Number(offset+length));
   const digest=await sha256(data);let at=0,terminal=false;
   return {policy:()=>({...policy}),progress:()=>BigInt(at),
    read(credit){check(!terminal&&exact(credit)&&credit>0n,'invalid read session or credit');
-    if(at===data.length){terminal=true;return {tag:'end',val:{offset,length,sha256:digest}};}
+    if(at===data.length){terminal=true;data.fill(0);release();return {tag:'end',val:{offset,length,sha256:digest}};}
     const size=Math.min(Number(credit),readCredit,data.length-at);const bytes=data.slice(at,at+size);at+=size;return {tag:'data',val:bytes};},
-   cancel(){terminal=true;at=0;data.fill(0);}
+   cancel(){if(!terminal){terminal=true;at=0;data.fill(0);release();}}
   };
  }
- async function openBlob(id,range){return session(await readRecipe(byId(id)),range);}
- async function openChunk(ref,range){return session(await readChunk(ref),range);}
+ async function openBounded(size,range,read){
+  check(Number.isSafeInteger(size)&&size>=0&&size<=stageBudget-readReserved,'aggregate read session budget exceeded');
+  check(exact(range?.offset)&&exact(range?.length)&&range.offset+range.length<=BigInt(size),'invalid range');
+  readReserved+=size;let released=false;const release=()=>{if(!released){released=true;readReserved-=size;}};
+  try{return await session(await read(),range,release);}catch(e){release();throw e;}
+ }
+ async function openBlob(id,range){const recipe=byId(id);return openBounded(recipe.size,range,()=>readRecipe(recipe));}
+ async function openChunk(ref,range){ref=structuredClone(ref);chunkKey(ref);return openBounded(ref.size,range,()=>readChunk(ref));}
  function stageChunk(expected){
   expected=structuredClone(expected);const key=chunkKey(expected);check(expected.domain===vfs.domain&&expected.size<=stageBudget-retained-reserved,'chunk outside domain or staging budget');
   let parts=[],at=0,active=true;reserved+=expected.size;

@@ -1,7 +1,10 @@
-package ragbaz:artifact-probe@0.1.0;
+package ragbaz:artifact-probe@0.2.0;
 
 interface preservation {
-    use ragbaz:substrate/values@0.1.0.{fixed-recipe};
+    use ragbaz:substrate/values@0.2.0.{fixed-recipe, backend-capabilities};
+
+    /// Qualifies the expanded value record through the actual generated ABI.
+    echo-capabilities: func(value: backend-capabilities) -> backend-capabilities;
 
     /// Structural identity only. Does not imply chunk availability or authorization.
     recipe-identity: func(recipe: fixed-recipe) -> result<string, string>;

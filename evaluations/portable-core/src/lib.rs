@@ -23,7 +23,7 @@ mod component {
     use rebsync_core::cas::ChunkRef;
     wit_bindgen::generate!({ path: "wit", world: "probe", generate_all });
     use exports::ragbaz::artifact_probe::preservation::{Guest, Observation};
-    use ragbaz::substrate::values::{FixedRecipe, ChunkRef as WitChunk};
+    use ragbaz::substrate::values::{FixedRecipe, BackendCapabilities, ChunkRef as WitChunk};
     struct Component;
     fn to_native(r: FixedRecipe) -> Result<BlobRecipe, String> {
         let chunks = r.chunks.into_iter().map(|c| ChunkRef::new(&c.domain, &c.sha256, c.size).map_err(|e| e.to_string())).collect::<Result<Vec<_>, _>>()?;
@@ -33,6 +33,7 @@ mod component {
         FixedRecipe { domain: r.domain, sha256: r.sha256, size: r.size, chunk_bytes: r.chunk_bytes, chunks: r.chunks.iter().map(|c| WitChunk {domain:c.domain().into(),sha256:c.sha256().into(),size:c.size()}).collect() }
     }
     impl Guest for Component {
+        fn echo_capabilities(value: BackendCapabilities) -> BackendCapabilities { value }
         fn recipe_identity(recipe: FixedRecipe) -> Result<String, String> {
             to_native(recipe)?.recipe_id().map_err(|_| "invalid recipe".into())
         }
