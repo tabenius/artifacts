@@ -41,8 +41,9 @@ jobs:
         run: |
           set -eu
           work=$(mktemp -d)
+          # mktemp makes the directory private to this user, so the container runs as it.
           flags="--rm --network=none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m
-                 --security-opt no-new-privileges:true --cap-drop ALL"
+                 --security-opt no-new-privileges:true --cap-drop ALL --user $(id -u):$(id -g)"
           docker run $flags -v "$work:$work" ragbaz-render:ci \
             --input /opt/render/tests/fixture.md --output "$work/a.html" -v
           docker run $flags -v "$work:$work" ragbaz-render:ci \
