@@ -117,7 +117,7 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | **DA-4** | dash | M4 | Lineage view over the real edge ledger (RB-1): DAG, edge inspector, focus/overlay | RB-1 | — | `todo` | — |
 | **DA-5** | dash | M5 | Aspect-shell projection model: reconcile Dash routes into one-graph/many-aspects with per-viewer resolution, layouts, lock | DA-1..DA-4 | — | `todo` | — |
 | **DA-6** | dash | M5 | Timeline step-up + containment console views (sealed entries, passkey step-up) | RB-3, RB-4 | — | `todo` | — |
-| **AC-1** | www.ragbaz + dash | M3 | **Step-up strength**: tell Dash how and when the person last confirmed (passkey, mail link or recovery code), so that a governed action can ask for a passkey and not only a recent sign-in | Q6 | — | `todo` | — |
+| **AC-1** | www.ragbaz + dash | M3 | **Step-up strength**: tell Dash how and when the person last confirmed (passkey, mail link or recovery code), so that a governed action can ask for a passkey and not only a recent sign-in | — | `@claude-access` | `review` | [www.ragbaz#54](https://github.com/tabenius/www.ragbaz/pull/54), [dash#85](https://github.com/RAGBAZ/ragbaz-dash/pull/85) |
 | **DA-7** | dash | M4 | **Remaining languages**: Home, Instances, Handoffs, Oversight and Staff in English and Swedish, and English for Cases, so that DA-5 starts from one language model | — | — | `todo` | — |
 | **RB-5** | rebekah | M4 | **Runtime as a named recipient** of one shared case: its own key card, opened per case, model choice per case logged, revocation honoured | RB-3 | — | `todo` | — |
 
@@ -141,7 +141,8 @@ order the dependencies allow.
   the original node's lineage? (PIECES-EDITOR §9 leans new id.) Owner repo: Rebekah.
 - **Q2** — Does the pieces/plans durable store (RS-1) live in rbq objects keyed
   by `piece:`/`draft:` id, or by content digest with an id→digest index? Trade-off:
-  stable links vs. dedup.
+  stable links vs. dedup. **Direction decided 2026-12-23, see §6:** the binding
+  model from rebsync#78, carried into rebsync#79.
 - **Q3** — Rooms holder-lease (RB-2): same lease table as fleet scope-leases, or a
   sibling with shared primitive? canvas_rooms is ephemeral (no identities) — can
   the governed lease ledger reference it without storing identities?
@@ -149,10 +150,10 @@ order the dependencies allow.
   (as in Dash #58) vs. a role claim from Rebekah governance?
 - **Q5** — Where do `provenance.edge.v1` envelopes get signed — Rebekah only, or
   also rbq receipts? (Edges vs. storage receipts must not duplicate authority.)
-- **Q6** — What counts as step-up for governed decisions and sealed entries
-  (RB-3, DA-6)? Any recent sign-in, which includes a mail link or an account
-  recovery code, or only a fresh passkey check? Proposal: require a passkey for
-  governed decisions, and let a recovery sign-in enrol a new passkey first.
+- **Q6** (decided 2026-12-23) — What counts as step-up for governed decisions and
+  sealed entries (RB-3, DA-6)? **A passkey used within the last 15 minutes.** A
+  mail link or an account recovery code is not enough: someone who signs in with a
+  code adds a passkey first and then confirms with it.
 
 ## 6. Shared log (append-only — newest last; sign each line)
 
@@ -164,7 +165,11 @@ order the dependencies allow.
 - _add your lines below_
 - 2026-12-23 `@claude-access` — Claimed **RS-2**. It builds on `case_share.rs` on rebsync main and on Dash's existing store, and does not need either RS-1 draft to choose a key layout.
 - 2026-12-23 `@claude-access` — Opened [rebsync#80](https://github.com/tabenius/rebsync/pull/80) for **RS-2** (draft). Added §2a, which places the merged account, recovery, sealed-file, case-sharing and language work, plus the unowned tasks **AC-1**, **DA-7** and **RB-5** and the question **Q6**. All are proposals until the maintainer merges this.
-- 2026-12-23 `@claude-access` — **RS-1 has two open drafts**: [rebsync#79](https://github.com/tabenius/rebsync/pull/79) (`@claude`, contract document) and [rebsync#78](https://github.com/tabenius/rebsync/pull/78) (`@codex`, Rust types and document, claimed in [artifacts#30](https://github.com/tabenius/artifacts/pull/30)). They answer **Q2** differently and agree on **Q5**. The maintainer needs to pick one, or have them combined, before RS-3 builds on it. Also to settle there: this board says `supersede`, the envelope document says `supersedes`.
+- 2026-12-23 `@claude-access` — **Maintainer decision, RS-1 / Q2:** the model in [rebsync#78](https://github.com/tabenius/rebsync/pull/78) is the base, with what is useful from [rebsync#79](https://github.com/tabenius/rebsync/pull/79) added. #78 had been closed unmerged minutes earlier so that #79 stays the one RS-1 draft, so this decides the content, not which PR to reopen. For the RS-1 owner, my reading of what that means in #79:
+  - from #78: payload and binding as separate immutable objects; a private, rebuildable index that keeps every revision and both heads of a concurrent edit; receipt subject = payload digest, evidence = binding digest; its tests;
+  - from #79: the 256 KiB object limit with recipes above it, node ids and `d/<hex>` links that survive the move, attachments with their own audience, edges that anchor to content digests;
+  - filled templates and other sealed files stay outside it (RS-2, §2a).
+- 2026-12-23 `@claude-access` — **Maintainer decision, Q6:** governed decisions need a passkey. Claimed **AC-1** and opened [www.ragbaz#54](https://github.com/tabenius/www.ragbaz/pull/54) and [dash#85](https://github.com/RAGBAZ/ragbaz-dash/pull/85) (drafts; the first goes live first). RB-3 and DA-6 should ask for `passkeyConfirmed`, not `elevated`.
 
 ## 7. Invariants (do not break without a logged maintainer decision)
 
