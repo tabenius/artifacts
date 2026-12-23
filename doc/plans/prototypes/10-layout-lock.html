@@ -706,7 +706,8 @@ const TPL_NAMES={none:"None (theme default)",highcontrast:"High contrast",deuter
 const S={worksheet:"ops",panes:["fleet","governance"],orient:"v",sizes:[0.5,0.5],role:"operator",time:"now",
   tz:"local",lang:"en",verbosity:1,theme:"system",access:"none",profile:{},sel:null,contain:null,palIdx:0,focusPane:0,
   followDevice:true,layouts:{},devDefaults:{phone:"builtin:phone",tablet:"builtin:tablet",laptop:"ws:ops",desktop:"builtin:desktop"},
-  lock:{hotkeyOn:true,key:"Shift+L",idleOn:true,idleMin:15,locked:false,reason:"",verifying:false,capturing:false},paneDrag:null,
+  lock:{hotkeyOn:true,key:"Shift+L",idleOn:true,idleMin:15,locked:false,reason:"",verifying:false},
+  focusNav:{prev:"Alt+,",next:"Alt+."},capture:null,paneDrag:null,
   lin:{scale:1,tx:20,ty:16,focus:null,overlay:false,labels:true,pos:{},drag:null},
   pc:{open:null,tab:"edit",viewAs:"author",slug:false,bodies:{},added:{},grant:{},discl:{},reconcileRef:null,pending:null,attSeq:0},
   gov:{sel:null,filter:"all",acted:{},arm:null,pick:{}},
@@ -719,10 +720,12 @@ function loadPrefs(){try{const p=JSON.parse(localStorage.getItem("dash-prefs")||
   if(p.panes)S.panes=p.panes; if(p.profile)S.profile=p.profile; if(p.sizes)S.sizes=p.sizes;
   if(p.layouts)S.layouts=p.layouts; if(p.devDefaults)Object.assign(S.devDefaults,p.devDefaults);
   if(p.lock)["hotkeyOn","key","idleOn","idleMin"].forEach(k=>{if(p.lock[k]!=null)S.lock[k]=p.lock[k];});
+  if(p.focusNav)["prev","next"].forEach(k=>{if(p.focusNav[k]!=null)S.focusNav[k]=p.focusNav[k];});
   }catch(_){}}
 function savePrefs(){try{localStorage.setItem("dash-prefs",JSON.stringify(
   {orient:S.orient,role:S.role,tz:S.tz,lang:S.lang,verbosity:S.verbosity,theme:S.theme,access:S.access,worksheet:S.worksheet,
    panes:S.panes,sizes:S.sizes,profile:S.profile,followDevice:S.followDevice,layouts:S.layouts,devDefaults:S.devDefaults,
+   focusNav:S.focusNav,
    lock:{hotkeyOn:S.lock.hotkeyOn,key:S.lock.key,idleOn:S.lock.idleOn,idleMin:S.lock.idleMin}}));}catch(_){}}
 /* ===== layout system ===== */
 const BUILTIN={
@@ -1488,7 +1491,12 @@ function settingsHTML(){
     <div class="field"><label>Panes</label>
       <div class="lay-panes">${S.panes.map((k,i)=>`<div class="lay-pane">${sel("pane"+i,Object.fromEntries(Object.keys(ASPECTS).map(a=>[a,ANAME(a)])),k)}${S.panes.length>1?`<button class="btn tiny" data-rmpane="${i}" title="Remove pane">✕</button>`:""}</div>`).join("")}</div>
       ${S.panes.length<4?`<button class="btn tiny" data-addpane="1">+ Add pane</button>`:`<span class="desc">Maximum of 4 panes.</span>`}
-      <span class="desc">Drag the divider or press <span class="kbd">Alt</span>+<span class="kbd">↑/↓</span> to resize · drag ⠿ or <span class="kbd">Alt</span>+<span class="kbd">Shift</span>+<span class="kbd">←/→</span> to reorder · <span class="kbd">Alt</span>+<span class="kbd">←/→</span> moves focus · <span class="kbd">]</span> toggles orientation.</span></div>
+      <span class="desc">Drag the divider or press <span class="kbd">Alt</span>+<span class="kbd">↑/↓</span> to resize · drag ⠿ or <span class="kbd">Alt</span>+<span class="kbd">Shift</span>+<span class="kbd">←/→</span> to reorder · <span class="kbd">]</span> toggles orientation.</span></div>
+    <div class="field"><label>Move pane focus</label>
+      <div class="lay-dev">
+        <div class="lay-devrow"><span class="lay-devn">Previous</span><span class="kbd">${S.capture==="focusPrev"?"…":esc(S.focusNav.prev)}</span>${S.capture==="focusPrev"?`<span class="desc">press a combination</span>`:`<button class="btn tiny" data-setfocus="focusPrev">Change</button>`}</div>
+        <div class="lay-devrow"><span class="lay-devn">Next</span><span class="kbd">${S.capture==="focusNext"?"…":esc(S.focusNav.next)}</span>${S.capture==="focusNext"?`<span class="desc">press a combination</span>`:`<button class="btn tiny" data-setfocus="focusNext">Change</button>`}</div></div>
+      <span class="desc">Which pane the keyboard acts on. Defaults <span class="kbd">Alt</span>+<span class="kbd">,</span> / <span class="kbd">Alt</span>+<span class="kbd">.</span> — chosen over <span class="kbd">Alt</span>+<span class="kbd">←/→</span> so they never collide with the browser's Back.</span></div>
     <div class="field"><label>Saved layouts</label>
       <div class="lay-save"><input class="pc-input" id="layName" placeholder="name this arrangement"><button class="btn tiny" data-savelayout="1">Save current</button></div>
       ${Object.keys(S.layouts).length?`<div class="lay-list">${Object.keys(S.layouts).map(n=>`<div class="lay-row"><span class="grow">${esc(n)}</span><span class="desc">${S.layouts[n].panes.length}·${S.layouts[n].orient==="v"?"cols":"rows"}</span><button class="btn tiny" data-applylayout="layout:${esc(n)}">Apply</button><button class="btn tiny" data-dellayout="${esc(n)}" title="Delete">✕</button></div>`).join("")}</div>`:`<span class="desc">No saved layouts yet — arrange the panes, then save.</span>`}</div>
@@ -1498,7 +1506,7 @@ function settingsHTML(){
     <div class="sectionh">Security · lock</div>
     <div class="field"><button class="btn" data-locknow="1">🔒 Lock now</button> <span class="desc" style="display:inline;text-transform:none">clears step-up elevation and seals the dashboard behind a passkey</span></div>
     <div class="field"><label class="pc-check"><input type="checkbox" data-lockhotkey="1" ${S.lock.hotkeyOn?"checked":""}><span>instant-lock hotkey</span></label>
-      <div class="lay-hk"><span class="kbd">${S.lock.capturing?"…":esc(S.lock.key)}</span>${S.lock.capturing?`<span class="desc">press a key combination</span>`:`<button class="btn tiny" data-setlockkey="1">Change</button>`}</div></div>
+      <div class="lay-hk"><span class="kbd">${S.capture==="lock"?"…":esc(S.lock.key)}</span>${S.capture==="lock"?`<span class="desc">press a key combination</span>`:`<button class="btn tiny" data-setlockkey="1">Change</button>`}</div></div>
     <div class="field"><label class="pc-check"><input type="checkbox" data-idleon="1" ${S.lock.idleOn?"checked":""}><span>auto-lock when idle</span></label>
       <div class="lay-hk">after <input type="number" min="1" max="120" value="${S.lock.idleMin}" data-idlemin="1" class="pc-input" style="width:62px"> minutes of no input</div></div>
     <div class="field"><button class="btn" data-ed="open">⌁ ${esc(T("open_profile"))}</button></div>
@@ -1508,7 +1516,7 @@ function settingsHTML(){
 function openLegend(){const b=document.getElementById("legBody");document.getElementById("legTitle").textContent=T("legend");
   const statuses=[["good","passed / nominal"],["run","running"],["warn","warn / stale"],["crit","critical / blocked"],["sec","security-scoped"],["mute","idle / superseded"]];
   const alts=[["draft","var(--mute)"],["plan","var(--accent)"],["task","var(--run)"],["change-set","var(--good)"],["set","var(--sec)"],["origin","var(--warn)"]];
-  const keys=[["f / s / l","Fleet · Spine · Lineage"],["g / e / c","Governance · Evidence · Containment"],["b / p / t","Board · Pieces · Timeline"],["/ or ⌘K","command palette"],["?","this legend"],[", ","settings"],["u","UI profile editor"],["[","back"],["]","toggle orientation"],["\\","reverse pane order"],["Alt+←/→","move pane focus"],["Alt+⇧+←/→","reorder focused pane"],["Alt+↑/↓","resize focused pane"],[S.lock.key,"lock now"],["Esc","close overlay"]];
+  const keys=[["f / s / l","Fleet · Spine · Lineage"],["g / e / c","Governance · Evidence · Containment"],["b / p / t","Board · Pieces · Timeline"],["/ or ⌘K","command palette"],["?","this legend"],[", ","settings"],["u","UI profile editor"],["[","back"],["]","toggle orientation"],["\\","reverse pane order"],[S.focusNav.prev+" / "+S.focusNav.next,"move pane focus"],["Alt+⇧+←/→","reorder focused pane"],["Alt+↑/↓","resize focused pane"],[S.lock.key,"lock now"],["Esc","close overlay"]];
   b.innerHTML=`<div class="leg-grid">
     <div><div class="sectionh">Status</div>${statuses.map(([k,l])=>`<div class="leg-item">${pill(k,k)}<span>${l}</span></div>`).join("")}</div>
     <div><div class="sectionh">Altitudes</div>${alts.map(([k,c])=>`<div class="leg-item"><span class="sw" style="background:${c}"></span><span>${k}</span></div>`).join("")}</div>
@@ -1586,7 +1594,8 @@ document.addEventListener("click",e=>{
   const apl=e.target.closest("[data-applylayout]");if(apl){closeSettings();applyLayout(apl.dataset.applylayout);return;}
   const dll=e.target.closest("[data-dellayout]");if(dll){delLayout(dll.dataset.dellayout);return;}
   if(e.target.closest("[data-locknow]")){closeSettings();lock("manual");return;}
-  if(e.target.closest("[data-setlockkey]")){S.lock.capturing=true;if(settingsOpen())openSettings();return;}
+  if(e.target.closest("[data-setlockkey]")){S.capture="lock";if(settingsOpen())openSettings();return;}
+  const sfc=e.target.closest("[data-setfocus]");if(sfc){S.capture=sfc.dataset.setfocus;if(settingsOpen())openSettings();return;}
   if(e.target.closest("[data-unlock]")){S.lock.verifying=true;renderLock();setTimeout(()=>{unlock();toast("Unlocked with passkey");},800);return;}
   const le=e.target.closest("[data-ledge]");if(le){pushNav();openEdge(+le.dataset.ledge);return;}
   const lbtn=e.target.closest("[data-lin]");if(lbtn){linTool(lbtn.dataset.lin);return;}
@@ -1669,8 +1678,8 @@ document.addEventListener("input",e=>{
     render();}
 });
 document.addEventListener("keydown",e=>{
-  if(S.lock.capturing){if(e.key==="Escape"){S.lock.capturing=false;if(settingsOpen())openSettings();e.preventDefault();return;}
-    const c=comboStr(e);if(c){S.lock.key=c;S.lock.capturing=false;savePrefs();if(settingsOpen())openSettings();}e.preventDefault();return;}
+  if(S.capture){if(e.key==="Escape"){S.capture=null;if(settingsOpen())openSettings();e.preventDefault();return;}
+    const c=comboStr(e);if(c){if(S.capture==="lock")S.lock.key=c;else if(S.capture==="focusPrev")S.focusNav.prev=c;else if(S.capture==="focusNext")S.focusNav.next=c;S.capture=null;savePrefs();if(settingsOpen())openSettings();}e.preventDefault();return;}
   resetIdle();
   if(S.lock.locked){if(e.key==="Enter"&&!S.lock.verifying){S.lock.verifying=true;renderLock();setTimeout(()=>{unlock();toast("Unlocked with passkey");},800);}return;}
   const tag=document.activeElement&&document.activeElement.tagName;const typing=tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT";
@@ -1680,13 +1689,15 @@ document.addEventListener("keydown",e=>{
     if(e.key==="ArrowUp"){e.preventDefault();S.palIdx=Math.max(S.palIdx-1,0);fillPal(document.getElementById("palInput").value);}
     if(e.key==="Enter"){e.preventDefault();runPal(S.palIdx);}return;}
   if(typing)return;
-  if(S.lock.hotkeyOn){const c=comboStr(e);if(c&&c===S.lock.key){e.preventDefault();lock("manual");return;}}
-  if(e.altKey&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();
-    const i=Math.max(0,Math.min(S.focusPane,S.panes.length-1));
-    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){const d=e.key==="ArrowRight"?1:-1;
-      if(e.shiftKey)movePane(i,i+d);else{S.focusPane=Math.max(0,Math.min(S.panes.length-1,i+d));render();}}
-    else resizePane(i,e.key==="ArrowUp"?0.05:-0.05);
-    return;}
+  const combo=comboStr(e);
+  if(S.lock.hotkeyOn&&combo&&combo===S.lock.key){e.preventDefault();lock("manual");return;}
+  if(S.panes.length>1&&combo){const i=Math.max(0,Math.min(S.focusPane,S.panes.length-1));
+    if(combo===S.focusNav.next){e.preventDefault();S.focusPane=Math.min(S.panes.length-1,i+1);render();return;}
+    if(combo===S.focusNav.prev){e.preventDefault();S.focusPane=Math.max(0,i-1);render();return;}}
+  if(e.altKey&&e.shiftKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();
+    const i=Math.max(0,Math.min(S.focusPane,S.panes.length-1));movePane(i,i+(e.key==="ArrowRight"?1:-1));return;}
+  if(e.altKey&&!e.shiftKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){e.preventDefault();
+    const i=Math.max(0,Math.min(S.focusPane,S.panes.length-1));resizePane(i,e.key==="ArrowUp"?0.05:-0.05);return;}
   if(e.key==="/"||((e.key==="k")&&(e.metaKey||e.ctrlKey))){e.preventDefault();openPal();return;}
   if(e.key==="?"){openLegend();return;}
   if(e.key===","){openSettings();return;}
