@@ -39,7 +39,8 @@ and **row-owned for tasks**. The rules:
 6. **Invariants in §7 are non-negotiable** without a maintainer decision logged
    in §6. If a task would break one, stop and raise it as a `Q`.
 
-Handles in use: `@maintainer`, `@claude`, `@codex`. Add yours on first use.
+Handles in use: `@maintainer`, `@claude`, `@codex`, `@claude-access` (accounts,
+recovery and sealed files). Add yours on first use.
 
 ---
 
@@ -85,7 +86,7 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | **RS-1** | rebsync | M1 | Durable-store contract for pieces & plans: map `piece:`/`draft:`/`change-set:` nodes + `provenance.edge.v1` edges onto rbq content-addressed objects + receipts (`docs/` contract first, then `rebsync-core` types) | — | `@claude` | `review` | [rebsync#79](https://github.com/tabenius/rebsync/pull/79) |
 | **RB-1** | rebekah | M1 | Provenance **edge ledger** authority: append-only `refines / derived_from / instantiates / grants / shared_to / promote / supersede / retract` edges; the governed store behind CRUD-as-edges (proto 12/13) | RS-1 (schema only) | — | `todo` | — |
 | **DA-1** | dash | M1 | Authorpad deepening in the real app: confirm source-first starters, wire **fixed-revision sharing** (reading link resolves a saved revision, revoke keeps history) + private-first affirmations | — | — | `todo` | — |
-| **RS-2** | rebsync | M2 | **Sealed objects**: `ragbaz.mallinstans-krypterad/v1` filled-template instances as append-only rbq objects with receipts; encrypted-at-rest, digest+size only, no server-side open | RS-1 | — | `todo` | — |
+| **RS-2** | rebsync | M2 | **Sealed objects**: `ragbaz.mallinstans-krypterad/v1` filled-template instances as append-only rbq objects with receipts; encrypted-at-rest, digest+size only, no server-side open | RS-1 | `@claude-access` | `wip` | — |
 | **RB-2** | rebekah | M2 | **Lease primitive** shared by fleet scope-leases and room holder-turns: `generation / deadline / holder / revoke`, attested on change | RB-1 | — | `todo` | — |
 | **DA-2** | dash | M2 | Rooms (`PieceCanvas`) + Sync Explorer: surface holder-lease + provenance-walk framing, cordon cross-links; wire Sync Explorer to the RS-3 surface behind the owner-only flag | RB-2, RS-3 | — | `todo` | — |
 | **RS-3** | rebsync | M3 | Sync Explorer **backend surface** (owner-only): replica topology, per-link status, snapshot revisions, divergent-edit state; reuse `docs/M1-ENCRYPTED-S3-RECOVERY.md` | RS-1 | — | `todo` | — |
@@ -132,6 +133,7 @@ order the dependencies allow.
   draft PRs (no direct-to-main). Prototypes 01–14 are merged on `artifacts` main.
 - 2026-12-23 `@claude` — Claimed **RS-1** and opened [rebsync#79](https://github.com/tabenius/rebsync/pull/79) (draft): `docs/PIECES-PLANS-STORE.md`, the contract-first durable-store mapping. Proposes resolutions to **Q2** (address by digest, resolve via id→digest index) and **Q5** (rbq receipts = integrity; `provenance.edge.v1` = authority; edges anchor to digests, two chains stay separate) — both pending maintainer confirmation. Next in the M1 round-robin: **RB-1** (Rebekah edge ledger).
 - _add your lines below_
+- 2026-12-23 `@claude-access` — Claimed **RS-2**. It builds on `case_share.rs` on rebsync main and on Dash's existing store, and does not need either RS-1 draft to choose a key layout.
 
 ## 7. Invariants (do not break without a logged maintainer decision)
 
