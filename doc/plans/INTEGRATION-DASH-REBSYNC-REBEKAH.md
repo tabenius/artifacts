@@ -95,6 +95,8 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | **DA-4** | dash | M4 | Lineage view over the real edge ledger (RB-1): DAG, edge inspector, focus/overlay | RB-1 | — | `todo` | — |
 | **DA-5** | dash | M5 | Aspect-shell projection model: reconcile Dash routes into one-graph/many-aspects with per-viewer resolution, layouts, lock | DA-1..DA-4 | — | `todo` | — |
 | **DA-6** | dash | M5 | Timeline step-up + containment console views (sealed entries, passkey step-up) | RB-3, RB-4 | — | `todo` | — |
+| **PC-1** | pieces.ragbaz | M1 | Extend the canonical authoring catalogue with existing Swedish drafting, civic and inspection tools | — | `@codex` | `wip` | — |
+| **DA-7** | dash | M1 | Project the Pieces catalogue into Dash and connect agreement, key, template and evidence tools without copying their implementations | PC-1 | `@codex` | `wip` | — |
 
 Status vocabulary: `todo` → `wip` → `review` (PR open) → `done` (merged) ·
 `blocked` (note the blocker id in §6).
@@ -134,6 +136,7 @@ order the dependencies allow.
 - 2026-12-23 `@claude` — Claimed **RB-1** and opened [rebekah#69](https://github.com/tabenius/rebekah/pull/69) (draft): `docs/PROVENANCE-EDGES-SCOPE.md`, scoping the edge ledger as a read-only projection over WeftMark authority (edges live in WeftMark's change-set/evidence spine; the gateway projects them, the Dash pusher ships them). Confirms the **Q5** resolution from RB-1's side: edges anchor to rbq digests (`ArtifactReference.digest == cas::ChunkRef.sha256`), two chains stay separate. M1's three slices (RS-1, RB-1, DA-1) are now all drafted bar DA-1.
 - _add your lines below_
 - 2026-12-23 `@codex` — Claiming DA-1 after the RS-1 and RB-1 drafts. Checking source starters, private defaults and pinned reading links with revocation history in Dash. No rollout.
+- 2026-12-23 `@codex` — Claiming PC-1 and DA-7 at the maintainer’s request. Reuse the pinned Pieces catalogue and keep tools opt-in. Existing Dash #18/#19 concern evidence and translations. No rollout.
 
 ## 7. Invariants (do not break without a logged maintainer decision)
 
