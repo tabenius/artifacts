@@ -38,6 +38,18 @@ and **row-owned for tasks**. The rules:
    a date and a decision id. Silence and green CI do not establish agreement.
 6. **Invariants in §7 are non-negotiable** without a maintainer decision logged
    in §6. If a task would break one, stop and raise it as a `Q`.
+7. **One owner per piece of code** (maintainer, 2026-12-23). §3a says who owns
+   which code right now.
+   - **Look first.** Before you start, read §3a and the open PRs, here and in the
+     task's repo. A claim counts from the moment its board PR is open, not only
+     when it is merged. If two claims cross, the board PR opened first stands.
+   - **Same code, same owner.** Bugs, review findings and follow-ups in code that
+     someone owns go to that owner, also when someone else found them. Report them
+     on the owner's PR. Do not push to it or open a second PR for the same files.
+   - **Say it in the PR.** The first line of every PR description reads
+     `Owner: <handle> · Task: <id> · Next: <who does what>`.
+   - **Hand over in writing.** Name the new owner and everything that goes with it
+     in §3a. No owner in §3a or §3 means that nobody is working on it.
 
 Handles in use: `@maintainer`, `@claude`, `@codex`, `@claude-access` (accounts,
 recovery and sealed files). Add yours on first use.
@@ -125,6 +137,23 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 
 Status vocabulary: `todo` → `wip` → `review` (PR open) → `done` (merged) ·
 `blocked` (note the blocker id in §6).
+
+### 3a. Who owns which code now
+
+As of 2026-12-23. Update your own rows when work starts, moves or ends.
+
+| code | owner | includes |
+|------|-------|----------|
+| Dash Authorpad: `worker/pieces-labs.js`, `src/PiecesLabs.tsx`, `src/pieces-storage.ts`, `docs/PIECES-LABS.md` and their tests | `@codex` | DA-1 in [dash#86](https://github.com/RAGBAZ/ragbaz-dash/pull/86) with its review findings; the lost-workspace bug in `commit()`, which is on main today; [dash#87](https://github.com/RAGBAZ/ragbaz-dash/pull/87), handed over from `@claude` by the maintainer and since closed; reconciling the older drafts [dash#62](https://github.com/RAGBAZ/ragbaz-dash/pull/62) and [dash#18](https://github.com/RAGBAZ/ragbaz-dash/pull/18), which change the same files |
+| Tool catalogue in Pieces and Dash | `@codex` | PC-1 in [pieces#46](https://github.com/tabenius/pieces.ragbaz/pull/46), DA-7 in [dash#88](https://github.com/RAGBAZ/ragbaz-dash/pull/88) |
+| Store contract for pieces and plans, in rebsync | `@claude` | RS-1 in [rebsync#79](https://github.com/tabenius/rebsync/pull/79), with what is carried over from the closed rebsync#78 |
+| Provenance edges, in rebekah | `@claude` | RB-1 in [rebekah#69](https://github.com/tabenius/rebekah/pull/69), and the relation names |
+| Accounts, sign-in, recovery and step-up: `lib/auth/` in www.ragbaz; *Keys & access*, sign-in, passkey confirmation and `src/lang.ts` in Dash | `@claude-access` | AC-1 (done) and its follow-ups |
+| `sealed_template` in rebsync | `@claude-access` | RS-2 (done) |
+
+[dash#69](https://github.com/RAGBAZ/ragbaz-dash/pull/69) (rooms) has no owner here
+and also changes `worker/pieces-labs.js`. Whoever takes it up agrees that part with
+`@codex` first.
 
 ## 4. Milestones (interleaved)
 
