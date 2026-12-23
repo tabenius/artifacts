@@ -44,6 +44,9 @@ state=${RAGBAZ_FORGE_STATE:-$HOME/.local/state/github-forgejo}
 if [ ! -s secrets/runner-read.env ] && [ -s "$state/read-token" ]; then
   printf 'RAGBAZ_FORGE_READ_TOKEN=%s\n' "$(cat "$state/read-token")" > secrets/runner-read.env
 fi
+# Compose requires every env_file to exist. An empty one means "no mirror
+# token"; a later run fills it in once the token is available.
+[ -e secrets/runner-read.env ] || : > secrets/runner-read.env
 if [ ! -f .env ]; then
   cp .env.example .env
   echo "wrote .env from .env.example: set FORGE_DOMAIN and FORGE_ROOT_URL for your host"

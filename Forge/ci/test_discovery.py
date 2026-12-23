@@ -41,6 +41,16 @@ class Discovery(unittest.TestCase):
         self.assertIn("unapproved", report["checks"]["sitemaps"])
         self.assertIn("unapproved", report["checks"]["llms"])
 
+    def test_reading_map_refuses_links_it_cannot_check(self):
+        path = self.bundle / "llms.txt"
+        original = path.read_text()
+        for link in ("[Staff [internal]](/staff/)", "[](/staff/)", '<a href="/staff/">Staff</a>', "[Staff][hidden]"):
+            with self.subTest(link=link):
+                path.write_text(f"{original}\n{link}\n")
+                report = self.report()
+                self.assertEqual(report["status"], "failed")
+                self.assertIn("cannot be checked", report["checks"]["llms"])
+
     def test_product_requires_canonical_and_schema_org_identity(self):
         file = "products/example-sync/index.html"
         self.replace(file, "https://schema.org", "https://vocabulary.example.test")

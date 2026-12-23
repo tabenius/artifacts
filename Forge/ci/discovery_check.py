@@ -15,6 +15,9 @@ from urllib.parse import urlsplit
 SITEMAP_NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 MARKDOWN_LINK = re.compile(r"\[[^\]\n]+\]\(\s*<?([^\s<>)]+)>?")
 REFERENCE_LINK = re.compile(r"^\s*\[[^\]\n]+\]:\s*<?([^\s<>]+)>?", re.MULTILINE)
+# What is left of a link or HTML tag that the patterns above do not read.
+UNREAD_LINK = re.compile(r"\]\s*[(\[]|\]:|<\s*/?[a-z!]", re.IGNORECASE)
+AUTOLINK = re.compile(r"<https?://[^\s<>]+>", re.IGNORECASE)
 URL_TOKEN = re.compile(r"https?://[^\s<>)\]]+", re.IGNORECASE)
 
 
@@ -178,6 +181,9 @@ class DiscoveryCheck:
             raise ValueError("llms.txt requires a Markdown title and a list of links")
         explicit = links + REFERENCE_LINK.findall(text)
         bare = (url.rstrip(".,") for url in URL_TOKEN.findall(text))
+        rest = AUTOLINK.sub("", REFERENCE_LINK.sub("", MARKDOWN_LINK.sub("", text)))
+        if UNREAD_LINK.search(rest):
+            raise ValueError("llms.txt contains a link form or HTML that cannot be checked")
         if any(link not in self.references for link in [*explicit, *bare]):
             raise ValueError("llms.txt contains an unapproved link")
 
