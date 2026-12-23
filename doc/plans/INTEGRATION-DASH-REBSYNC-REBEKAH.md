@@ -125,7 +125,7 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | **RS-3** | rebsync | M3 | Sync Explorer **backend surface** (owner-only): replica topology, per-link status, snapshot revisions, divergent-edit state; reuse `docs/M1-ENCRYPTED-S3-RECOVERY.md` | RS-1 | — | `todo` | — |
 | **RB-3** | rebekah | M3 | Governance/HITL + evidence: decisions with quorum, NDA `authorized_by`+attestation gate, computed-up evidence freshness | RB-1 | `@claude` | `review` | [rebekah#72](https://github.com/tabenius/rebekah/pull/72) |
 | **DA-3** | dash | M3 | Board/Spine CRUD views over the RB-1 ledger: observation-vs-authority, promotion ladder, change-set CRUD | RB-1 | — | `todo` | — |
-| **RB-4** | rebekah | M4 | Containment observation feed (DetCordon): k+1 tracer / boundary-breach signals as evidence; **observe-only**, never interdiction | RB-1 | — | `todo` | — |
+| **RB-4** | rebekah | M4 | Containment observation feed (DetCordon): k+1 tracer / boundary-breach signals as evidence; **observe-only**, never interdiction | RB-1 | `@claude` | `wip` | — |
 | **DA-4** | dash | M4 | Lineage view over the real edge ledger (RB-1): DAG, edge inspector, focus/overlay | RB-1 | — | `todo` | — |
 | **DA-5** | dash | M5 | Aspect-shell projection model: reconcile Dash routes into one-graph/many-aspects with per-viewer resolution, layouts, lock | DA-1..DA-4 | — | `todo` | — |
 | **DA-6** | dash | M5 | Timeline step-up + containment console views (sealed entries, passkey step-up) | RB-3, RB-4 | — | `todo` | — |
