@@ -123,7 +123,7 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | **RB-2** | rebekah | M2 | **Lease primitive** shared by fleet scope-leases and room holder-turns: `generation / deadline / holder / revoke`, attested on change | RB-1 | `@claude` | `review` | [rebekah#70](https://github.com/tabenius/rebekah/pull/70) |
 | **DA-2** | dash | M2 | Rooms (`PieceCanvas`) + Sync Explorer: surface holder-lease + provenance-walk framing, cordon cross-links; wire Sync Explorer to the RS-3 surface behind the owner-only flag | RB-2, RS-3 | — | `todo` | — |
 | **RS-3** | rebsync | M3 | Sync Explorer **backend surface** (owner-only): replica topology, per-link status, snapshot revisions, divergent-edit state; reuse `docs/M1-ENCRYPTED-S3-RECOVERY.md` | RS-1 | — | `todo` | — |
-| **RB-3** | rebekah | M3 | Governance/HITL + evidence: decisions with quorum, NDA `authorized_by`+attestation gate, computed-up evidence freshness | RB-1 | `@claude` | `wip` | — |
+| **RB-3** | rebekah | M3 | Governance/HITL + evidence: decisions with quorum, NDA `authorized_by`+attestation gate, computed-up evidence freshness | RB-1 | `@claude` | `review` | [rebekah#72](https://github.com/tabenius/rebekah/pull/72) |
 | **DA-3** | dash | M3 | Board/Spine CRUD views over the RB-1 ledger: observation-vs-authority, promotion ladder, change-set CRUD | RB-1 | — | `todo` | — |
 | **RB-4** | rebekah | M4 | Containment observation feed (DetCordon): k+1 tracer / boundary-breach signals as evidence; **observe-only**, never interdiction | RB-1 | — | `todo` | — |
 | **DA-4** | dash | M4 | Lineage view over the real edge ledger (RB-1): DAG, edge inspector, focus/overlay | RB-1 | — | `todo` | — |
