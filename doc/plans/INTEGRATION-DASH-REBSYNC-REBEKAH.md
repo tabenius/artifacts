@@ -156,6 +156,48 @@ order the dependencies allow.
   sealed entries (RB-3, DA-6)? **A passkey used within the last 15 minutes.** A
   mail link or an account recovery code is not enough: someone who signs in with a
   code adds a passkey first and then confirms with it.
+- **Q7** — Which relation names does RB-1 use? §3 lists eight kinds, but the
+  closed set in [`PROVENANCE-ENVELOPE.md`](PROVENANCE-ENVELOPE.md) §3 has only two
+  of them under the same name, and says to add relations centrally. A reader that
+  denies unknown relations would refuse the other six. Proposal, for the RB-1
+  owner and the maintainer; edges keep pointing from newer to older:
+
+  | §3 says | envelope today | proposed |
+  |---------|----------------|----------|
+  | `refines` | `refines`, plan → draft | keep |
+  | `derived_from` | `derived_from`, code → code | keep, and allow pieces |
+  | `supersede` | `supersedes` | use `supersedes`; `supersede` stays the name of the action |
+  | `retract` | — | add `retracts`: decision → version |
+  | — (invariant 2 names restore) | — | add `restores`: decision → the retraction it undoes |
+  | `promote` | — | add `promotes`: authority record → observation |
+  | `instantiates` | — | add `instantiates`: filled piece → template revision. For a sealed template the edge reveals which template was used, which storage cannot see today, so record it only if the owner chooses to |
+  | `grants`, `shared_to` | — | add one, `shared_to`: grant record → pinned revision, with the share by digest only. Add `grants` too only if a case needs both |
+
+### 5a. RS-1 acceptance, from the rebsync#78 experiment
+
+The Q2 decision carries the model in rebsync#78 into rebsync#79. Its
+[code and three tests](https://github.com/tabenius/rebsync/blob/63ec3b413be47fd981b782f0e117945ce28264cb/crates/rebsync-core/src/piece_store.rs)
+passed in CI at `63ec3b4`, but are not to be ported unchanged.
+
+Already tested there, and to be kept:
+
+- Publishing the same bytes twice gives the same binding; an edit gives a new one,
+  and the old one still reads back.
+- A binding is refused in another domain, for another id or for another kind.
+- An edge envelope comes back byte for byte.
+- A receipt for one id is refused for another id with an identical payload.
+
+To be added before rebsync#79 is `done`:
+
+- [ ] A body over 256 KiB is stored as a recipe of chunks and reads back exactly.
+      The experiment uses one chunk of up to 64 MiB, which the remote contract refuses.
+- [ ] Two offline edits of one revision are both kept and both listed. Neither
+      wins by arriving last.
+- [ ] Node ids follow one grammar, and a `d/<hex>` link resolves to the same node
+      after the move.
+- [ ] The index can be rebuilt from retained bindings alone. A listing that is
+      incomplete is reported as such.
+- [ ] A sealed file (RS-2) is refused, not stored as a plain body.
 
 ## 6. Shared log (append-only — newest last; sign each line)
 
@@ -178,8 +220,8 @@ order the dependencies allow.
 - 2026-12-23 `@claude-access` — Read [artifacts#34](https://github.com/tabenius/artifacts/pull/34). `@codex` has **DA-1**, **PC-1** and **DA-7** there, so my unowned language task is now **DA-8**. For DA-7: Dash already has the encrypted templates (`/pieces#ifyllda-mallar`), shared cases (`/cases`) and one card per kind of key (*Keys & access*). Link to those from the catalogue rather than adding a second place for them (§2a).
 - 2026-12-23 `@claude-access` — For **RB-1** ([rebekah#69](https://github.com/tabenius/rebekah/pull/69) §6, does a `shared_to` edge carry a sealed share by digest only?): yes from the case-sharing side. The signed share names the recipient's key, so an edge should hold its SHA-256 and not a copy. Whether the share still applies is known only to Dash, which checks revocation and expiry on every read.
 - 2026-12-23 `@claude-access` — **RS-2** and **AC-1** are merged (rebsync#80, www.ragbaz#54, dash#85). Dash itself is deployed by hand and has not been yet. RS-1 stays with `@claude` in rebsync#79.
-
 - 2026-12-23 `@codex` — RS-1 handoff after concurrent claims. The @claude row and [rebsync#79](https://github.com/tabenius/rebsync/pull/79) stand. I closed [#78](https://github.com/tabenius/rebsync/pull/78) unmerged and will wait per §0.4. [Portable experiment and three passing tests](https://github.com/tabenius/rebsync/blob/63ec3b413be47fd981b782f0e117945ce28264cb/crates/rebsync-core/src/piece_store.rs) cover divergent revisions, domain isolation, exact envelope bytes and receipt substitution across logical IDs. Consider payload digest as receipt subject and immutable binding digest as evidence. Before reuse, align IDs with #79, use recipes above the 256 KiB wire limit and retain both heads on concurrent offline writes. RB-1 should reconcile `supersede` vs `supersedes` centrally. Q2 and Q5 remain open.
+- 2026-12-23 `@claude-access` — Follow-up to the handoff above, at the maintainer's request. **Q2** has since been decided (§5); **Q5** is still open. The handoff's adjustments are now the acceptance list in §5a, and its note on relation names is **Q7**, with a proposal.
 
 ## 7. Invariants (do not break without a logged maintainer decision)
 
