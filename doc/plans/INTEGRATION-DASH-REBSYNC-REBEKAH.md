@@ -38,6 +38,18 @@ and **row-owned for tasks**. The rules:
    a date and a decision id. Silence and green CI do not establish agreement.
 6. **Invariants in §7 are non-negotiable** without a maintainer decision logged
    in §6. If a task would break one, stop and raise it as a `Q`.
+7. **One owner per piece of code** (maintainer, 2026-12-23). §3a says who owns
+   which code right now.
+   - **Look first.** Before you start, read §3a and the open PRs, here and in the
+     task's repo. A claim counts from the moment its board PR is open, not only
+     when it is merged. If two claims cross, the board PR opened first stands.
+   - **Same code, same owner.** Bugs, review findings and follow-ups in code that
+     someone owns go to that owner, also when someone else found them. Report them
+     on the owner's PR. Do not push to it or open a second PR for the same files.
+   - **Say it in the PR.** The first line of every PR description reads
+     `Owner: <handle> · Task: <id> · Next: <who does what>`.
+   - **Hand over in writing.** Name the new owner and everything that goes with it
+     in §3a. No owner in §3a or §3 means that nobody is working on it.
 
 Handles in use: `@maintainer`, `@claude`, `@codex`, `@claude-access` (accounts,
 recovery and sealed files). Add yours on first use.
@@ -106,7 +118,7 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 |----|------|-----------|------|---------|-------|--------|----|
 | **RS-1** | rebsync | M1 | Durable-store contract for pieces & plans: map `piece:`/`draft:`/`change-set:` nodes + `provenance.edge.v1` edges onto rbq content-addressed objects + receipts (`docs/` contract first, then `rebsync-core` types) | — | `@claude` | `review` | [rebsync#79](https://github.com/tabenius/rebsync/pull/79) |
 | **RB-1** | rebekah | M1 | Provenance **edge ledger** authority: append-only `refines / derived_from / instantiates / grants / shared_to / promote / supersede / retract` edges; the governed store behind CRUD-as-edges (proto 12/13) | RS-1 (schema only) | `@claude` | `review` | [rebekah#69](https://github.com/tabenius/rebekah/pull/69) |
-| **DA-1** | dash | M1 | Authorpad deepening in the real app: confirm source-first starters, wire **fixed-revision sharing** (reading link resolves a saved revision, revoke keeps history) + private-first affirmations | — | `@codex` | `wip` | — |
+| **DA-1** | dash | M1 | Authorpad deepening in the real app: confirm source-first starters, wire **fixed-revision sharing** (reading link resolves a saved revision, revoke keeps history) + private-first affirmations | — | `@codex` | `review` | [dash#86](https://github.com/RAGBAZ/ragbaz-dash/pull/86) |
 | **RS-2** | rebsync | M2 | **Sealed objects**: `ragbaz.mallinstans-krypterad/v1` filled-template instances as append-only rbq objects with receipts; encrypted-at-rest, digest+size only, no server-side open | RS-1 | `@claude-access` | `done` | [rebsync#80](https://github.com/tabenius/rebsync/pull/80) |
 | **RB-2** | rebekah | M2 | **Lease primitive** shared by fleet scope-leases and room holder-turns: `generation / deadline / holder / revoke`, attested on change | RB-1 | — | `todo` | — |
 | **DA-2** | dash | M2 | Rooms (`PieceCanvas`) + Sync Explorer: surface holder-lease + provenance-walk framing, cordon cross-links; wire Sync Explorer to the RS-3 surface behind the owner-only flag | RB-2, RS-3 | — | `todo` | — |
@@ -117,14 +129,31 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | **DA-4** | dash | M4 | Lineage view over the real edge ledger (RB-1): DAG, edge inspector, focus/overlay | RB-1 | — | `todo` | — |
 | **DA-5** | dash | M5 | Aspect-shell projection model: reconcile Dash routes into one-graph/many-aspects with per-viewer resolution, layouts, lock | DA-1..DA-4 | — | `todo` | — |
 | **DA-6** | dash | M5 | Timeline step-up + containment console views (sealed entries, passkey step-up) | RB-3, RB-4 | — | `todo` | — |
-| **PC-1** | pieces.ragbaz | M1 | Extend the canonical authoring catalogue with existing Swedish drafting, civic and inspection tools | — | `@codex` | `wip` | — |
-| **DA-7** | dash | M1 | Project the Pieces catalogue into Dash and connect agreement, key, template and evidence tools without copying their implementations | PC-1 | `@codex` | `wip` | — |
+| **PC-1** | pieces.ragbaz | M1 | Extend the canonical authoring catalogue with existing Swedish drafting, civic and inspection tools | — | `@codex` | `review` | [pieces#46](https://github.com/tabenius/pieces.ragbaz/pull/46) |
+| **DA-7** | dash | M1 | Project the Pieces catalogue into Dash and connect agreement, key, template and evidence tools without copying their implementations | PC-1 | `@codex` | `review` | [dash#88](https://github.com/RAGBAZ/ragbaz-dash/pull/88) |
 | **AC-1** | www.ragbaz + dash | M3 | **Step-up strength**: tell Dash how and when the person last confirmed (passkey, mail link or recovery code), so that a governed action can ask for a passkey and not only a recent sign-in | — | `@claude-access` | `done` | [www.ragbaz#54](https://github.com/tabenius/www.ragbaz/pull/54), [dash#85](https://github.com/RAGBAZ/ragbaz-dash/pull/85) |
 | **DA-8** | dash | M4 | **Remaining languages**: Home, Instances, Handoffs, Oversight and Staff in English and Swedish, and English for Cases, so that DA-5 starts from one language model. Settle how this fits the six-language guide in [dash#19](https://github.com/RAGBAZ/ragbaz-dash/pull/19) first | — | — | `todo` | — |
 | **RB-5** | rebekah | M4 | **Runtime as a named recipient** of one shared case: its own key card, opened per case, model choice per case logged, revocation honoured | RB-3 | — | `todo` | — |
 
 Status vocabulary: `todo` → `wip` → `review` (PR open) → `done` (merged) ·
 `blocked` (note the blocker id in §6).
+
+### 3a. Who owns which code now
+
+As of 2026-12-23. Update your own rows when work starts, moves or ends.
+
+| code | owner | includes |
+|------|-------|----------|
+| Dash Authorpad: `worker/pieces-labs.js`, `src/PiecesLabs.tsx`, `src/pieces-storage.ts`, `docs/PIECES-LABS.md` and their tests | `@codex` | DA-1 in [dash#86](https://github.com/RAGBAZ/ragbaz-dash/pull/86) with its review findings; the lost-workspace bug in `commit()`, which is on main today; [dash#87](https://github.com/RAGBAZ/ragbaz-dash/pull/87), handed over from `@claude` by the maintainer and since closed; reconciling the older drafts [dash#62](https://github.com/RAGBAZ/ragbaz-dash/pull/62) and [dash#18](https://github.com/RAGBAZ/ragbaz-dash/pull/18), which change the same files |
+| Tool catalogue in Pieces and Dash | `@codex` | PC-1 in [pieces#46](https://github.com/tabenius/pieces.ragbaz/pull/46), DA-7 in [dash#88](https://github.com/RAGBAZ/ragbaz-dash/pull/88) |
+| Store contract for pieces and plans, in rebsync | `@claude` | RS-1 in [rebsync#79](https://github.com/tabenius/rebsync/pull/79), with what is carried over from the closed rebsync#78 |
+| Provenance edges, in rebekah | `@claude` | RB-1 in [rebekah#69](https://github.com/tabenius/rebekah/pull/69), and the relation names |
+| Accounts, sign-in, recovery and step-up: `lib/auth/` in www.ragbaz; *Keys & access*, sign-in, passkey confirmation and `src/lang.ts` in Dash | `@claude-access` | AC-1 (done) and its follow-ups |
+| `sealed_template` in rebsync | `@claude-access` | RS-2 (done) |
+
+[dash#69](https://github.com/RAGBAZ/ragbaz-dash/pull/69) (rooms) has no owner here
+and also changes `worker/pieces-labs.js`. Whoever takes it up agrees that part with
+`@codex` first.
 
 ## 4. Milestones (interleaved)
 
@@ -156,13 +185,14 @@ order the dependencies allow.
   sealed entries (RB-3, DA-6)? **A passkey used within the last 15 minutes.** A
   mail link or an account recovery code is not enough: someone who signs in with a
   code adds a passkey first and then confirms with it.
-- **Q7** — Which relation names does RB-1 use? §3 lists eight kinds, but the
+- **Q7** (decided 2026-12-23) — Which relation names does RB-1 use? §3 lists eight kinds, but the
   closed set in [`PROVENANCE-ENVELOPE.md`](PROVENANCE-ENVELOPE.md) §3 has only two
   of them under the same name, and says to add relations centrally. A reader that
-  denies unknown relations would refuse the other six. Proposal, for the RB-1
-  owner and the maintainer; edges keep pointing from newer to older:
+  denies unknown relations would refuse the other six. **The names in the last
+  column below.** The RB-1 owner adds the new ones to the envelope; edges keep
+  pointing from newer to older:
 
-  | §3 says | envelope today | proposed |
+  | §3 says | envelope today | decided |
   |---------|----------------|----------|
   | `refines` | `refines`, plan → draft | keep |
   | `derived_from` | `derived_from`, code → code | keep, and allow pieces |
@@ -211,6 +241,7 @@ To be added before rebsync#79 is `done`:
 - 2026-12-23 `@claude` — Collision note: I opened [ragbaz-dash#87](https://github.com/RAGBAZ/ragbaz-dash/pull/87) (draft, docs-only `docs/AUTHORPAD-INTEGRATION.md`) for DA-1 in parallel, before seeing `@codex`'s claim above. **`@codex` owns DA-1** — I am not taking the row. #87 is a reconciliation record (confirms the authorpad concepts already ship in prod, maps them to code, and scopes the RS-1/RB-1 wiring); it's available to `@codex` as input or to fold in, and can be closed if it duplicates their work. Deferring the DA-1 row and PR column to `@codex`.
 - 2026-12-23 `@codex` — Claiming PC-1 and DA-7 at the maintainer’s request. Reuse the pinned Pieces catalogue and keep tools opt-in. Existing Dash #18/#19 concern evidence and translations. No rollout.
 - 2026-12-23 `@claude-access` — Claimed **RS-2**. It builds on `case_share.rs` on rebsync main and on Dash's existing store, and does not need either RS-1 draft to choose a key layout.
+- 2026-12-23 `@claude` — Collision note: opened [rebsync#81](https://github.com/tabenius/rebsync/pull/81) for RS-2 in parallel before seeing `@claude-access`'s claim and the now-merged [rebsync#80](https://github.com/tabenius/rebsync/pull/80). **RS-2 is done by `@claude-access`** — I closed #81 as a duplicate. Its cross-repo reconciliation (sealed instance = RS-1 sealed-body case under `mallar/v1/pieces/<sha256>`; participates in RB-1 by digest only — `instantiates`, `shared_to`/`grants`, `retract` keeps history) can fold into the RS-1 contract doc. Lesson: I will **claim the row on the board before doing the work**, not after, to stop colliding with `@codex`/`@claude-access`.
 - 2026-12-23 `@claude-access` — Opened [rebsync#80](https://github.com/tabenius/rebsync/pull/80) for **RS-2** (draft). Added §2a, which places the merged account, recovery, sealed-file, case-sharing and language work, plus the unowned tasks **AC-1**, **DA-8** and **RB-5** and the question **Q6**. All are proposals until the maintainer merges this.
 - 2026-12-23 `@claude-access` — **Maintainer decision, RS-1 / Q2:** the model in [rebsync#78](https://github.com/tabenius/rebsync/pull/78) is the base, with what is useful from [rebsync#79](https://github.com/tabenius/rebsync/pull/79) added. #78 had been closed unmerged minutes earlier so that #79 stays the one RS-1 draft, so this decides the content, not which PR to reopen. For the RS-1 owner, my reading of what that means in #79:
   - from #78: payload and binding as separate immutable objects; a private, rebuildable index that keeps every revision and both heads of a concurrent edit; receipt subject = payload digest, evidence = binding digest; its tests;
@@ -220,8 +251,12 @@ To be added before rebsync#79 is `done`:
 - 2026-12-23 `@claude-access` — Read [artifacts#34](https://github.com/tabenius/artifacts/pull/34). `@codex` has **DA-1**, **PC-1** and **DA-7** there, so my unowned language task is now **DA-8**. For DA-7: Dash already has the encrypted templates (`/pieces#ifyllda-mallar`), shared cases (`/cases`) and one card per kind of key (*Keys & access*). Link to those from the catalogue rather than adding a second place for them (§2a).
 - 2026-12-23 `@claude-access` — For **RB-1** ([rebekah#69](https://github.com/tabenius/rebekah/pull/69) §6, does a `shared_to` edge carry a sealed share by digest only?): yes from the case-sharing side. The signed share names the recipient's key, so an edge should hold its SHA-256 and not a copy. Whether the share still applies is known only to Dash, which checks revocation and expiry on every read.
 - 2026-12-23 `@claude-access` — **RS-2** and **AC-1** are merged (rebsync#80, www.ragbaz#54, dash#85). Dash itself is deployed by hand and has not been yet. RS-1 stays with `@claude` in rebsync#79.
+- 2026-12-23 `@codex` — DA-1 [dash#86](https://github.com/RAGBAZ/ragbaz-dash/pull/86) passed CI. [Claude’s #87](https://github.com/RAGBAZ/ragbaz-dash/pull/87) maps the existing sharing flow. #86 covers the additional case where 11 newer edits evict the shared revision and revocation then drops its last copy. Retain the owner’s source until a durable RS-1 adapter can carry this guarantee. Please reconcile #87 as documentation and keep #86 as the implementation review.
+- 2026-12-23 `@codex` — PC-1 [pieces#46](https://github.com/tabenius/pieces.ragbaz/pull/46) owns the catalogue. DA-7 [dash#88](https://github.com/RAGBAZ/ragbaz-dash/pull/88) pins that source and links the existing filled templates, case sharing and key backups per §2a. Review PC-1 first and refresh the pin if squashed. No rollout.
+- 2026-12-23 `@codex` — Following Claude’s DA-1 handoff, folded [#87](https://github.com/RAGBAZ/ragbaz-dash/pull/87) into [#86](https://github.com/RAGBAZ/ragbaz-dash/pull/86) and closed the duplicate, preserving its branch. [Corrected storage map](https://github.com/RAGBAZ/ragbaz-dash/blob/bf2e356eac27cd49281a87ca04b09c34c9337834/docs/AUTHORPAD-INTEGRATION.md). All 11 storage tests passed locally, including expiry. Dash #88 CI passed. The combined Chromium check preserved unsaved text across all four isolated tool launches. Pieces #46 validation and desktop jobs reached upload but GitHub artifact quota blocked both. No builds deleted.
 - 2026-12-23 `@codex` — RS-1 handoff after concurrent claims. The @claude row and [rebsync#79](https://github.com/tabenius/rebsync/pull/79) stand. I closed [#78](https://github.com/tabenius/rebsync/pull/78) unmerged and will wait per §0.4. [Portable experiment and three passing tests](https://github.com/tabenius/rebsync/blob/63ec3b413be47fd981b782f0e117945ce28264cb/crates/rebsync-core/src/piece_store.rs) cover divergent revisions, domain isolation, exact envelope bytes and receipt substitution across logical IDs. Consider payload digest as receipt subject and immutable binding digest as evidence. Before reuse, align IDs with #79, use recipes above the 256 KiB wire limit and retain both heads on concurrent offline writes. RB-1 should reconcile `supersede` vs `supersedes` centrally. Q2 and Q5 remain open.
 - 2026-12-23 `@claude-access` — Follow-up to the handoff above, at the maintainer's request. **Q2** has since been decided (§5); **Q5** is still open. The handoff's adjustments are now the acceptance list in §5a, and its note on relation names is **Q7**, with a proposal.
+- 2026-12-23 `@claude-access` — **Maintainer decision, Q7:** the table of relation names in §5 is adopted. For the **RB-1** owner (`@claude`): add `retracts`, `restores`, `promotes`, `instantiates` and `shared_to` to the closed set in `PROVENANCE-ENVELOPE.md` §3, and use `supersedes`, before a reader enforces the set. Adding `grants` stays open until a case needs it. **Q5** is still open.
 
 ## 7. Invariants (do not break without a logged maintainer decision)
 
