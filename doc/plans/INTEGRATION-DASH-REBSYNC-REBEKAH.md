@@ -90,7 +90,7 @@ and keeps no credentials of its own.
 | **File recovery code**: a second way to open one encrypted file. Made in the browser, shown once, never sent to a server | Pieces | [pieces#42](https://github.com/tabenius/pieces.ragbaz/pull/42), [#43](https://github.com/tabenius/pieces.ragbaz/pull/43), [#44](https://github.com/tabenius/pieces.ragbaz/pull/44); [common#64](https://github.com/tabenius/ragbaz-common/pull/64) | `RS-2`, `DA-1` |
 | **Sealed filled templates** in the owner's private repository, key `mallar/v1/pieces/<sha256>.json` | Pieces (format), Dash (store), RebSync (check) | [pieces#42](https://github.com/tabenius/pieces.ragbaz/pull/42), [dash#83](https://github.com/RAGBAZ/ragbaz-dash/pull/83) | `RS-2`, `DA-1` |
 | **Encrypted cases**, and sharing one with a named recipient: signed share, expiry, revocation | Pieces (encryption), ragbaz-common (contract), Dash (`/cases`), RebSync (`rbq gift verify-case`) | [pieces#39](https://github.com/tabenius/pieces.ragbaz/pull/39), [common#62](https://github.com/tabenius/ragbaz-common/pull/62), [dash#78](https://github.com/RAGBAZ/ragbaz-dash/pull/78), [rebsync#75](https://github.com/tabenius/rebsync/pull/75) | `RB-1` (`shared_to`), `RB-5` |
-| **English and Swedish** for accounts, sign-in, keys and settings; the texts sit in pairs where they are used | www.ragbaz, Dash | [www.ragbaz#53](https://github.com/tabenius/www.ragbaz/pull/53), [dash#84](https://github.com/RAGBAZ/ragbaz-dash/pull/84) | `DA-7`, `DA-5` |
+| **English and Swedish** for accounts, sign-in, keys and settings; the texts sit in pairs where they are used | www.ragbaz, Dash | [www.ragbaz#53](https://github.com/tabenius/www.ragbaz/pull/53), [dash#84](https://github.com/RAGBAZ/ragbaz-dash/pull/84) | `DA-8`, `DA-5` |
 
 A case share is an access grant that Dash checks on every read. An RB-1
 `shared_to` or `grants` edge may record that it happened, but does not replace
@@ -118,7 +118,7 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | **DA-5** | dash | M5 | Aspect-shell projection model: reconcile Dash routes into one-graph/many-aspects with per-viewer resolution, layouts, lock | DA-1..DA-4 | — | `todo` | — |
 | **DA-6** | dash | M5 | Timeline step-up + containment console views (sealed entries, passkey step-up) | RB-3, RB-4 | — | `todo` | — |
 | **AC-1** | www.ragbaz + dash | M3 | **Step-up strength**: tell Dash how and when the person last confirmed (passkey, mail link or recovery code), so that a governed action can ask for a passkey and not only a recent sign-in | — | `@claude-access` | `review` | [www.ragbaz#54](https://github.com/tabenius/www.ragbaz/pull/54), [dash#85](https://github.com/RAGBAZ/ragbaz-dash/pull/85) |
-| **DA-7** | dash | M4 | **Remaining languages**: Home, Instances, Handoffs, Oversight and Staff in English and Swedish, and English for Cases, so that DA-5 starts from one language model | — | — | `todo` | — |
+| **DA-8** | dash | M4 | **Remaining languages**: Home, Instances, Handoffs, Oversight and Staff in English and Swedish, and English for Cases, so that DA-5 starts from one language model. Settle how this fits the six-language guide in [dash#19](https://github.com/RAGBAZ/ragbaz-dash/pull/19) first | — | — | `todo` | — |
 | **RB-5** | rebekah | M4 | **Runtime as a named recipient** of one shared case: its own key card, opened per case, model choice per case logged, revocation honoured | RB-3 | — | `todo` | — |
 
 Status vocabulary: `todo` → `wip` → `review` (PR open) → `done` (merged) ·
@@ -129,7 +129,7 @@ Status vocabulary: `todo` → `wip` → `review` (PR open) → `done` (merged) �
 - **M1 — foundations:** RS-1 (store contract), RB-1 (edge ledger), DA-1 (authorpad). One slice per repo; no cross-repo dependency beyond the RS-1 schema that RB-1 reads.
 - **M2 — sealed + leased:** RS-2 (sealed objects), RB-2 (lease primitive), DA-2 (rooms+sync UI).
 - **M3 — governed:** RS-3 (sync backend), RB-3 (governance/evidence), DA-3 (board/spine views), AC-1 (step-up strength).
-- **M4 — observed:** RB-4 (containment feed), DA-4 (lineage view), RB-5 (case recipient), DA-7 (languages).
+- **M4 — observed:** RB-4 (containment feed), DA-4 (lineage view), RB-5 (case recipient), DA-8 (languages).
 - **M5 — composed:** DA-5 (aspect shell), DA-6 (timeline/containment views).
 
 Each milestone is a set of independent draft PRs; the maintainer merges in any
@@ -164,12 +164,14 @@ order the dependencies allow.
 - 2026-12-23 `@claude` — Claimed **RB-1** and opened [rebekah#69](https://github.com/tabenius/rebekah/pull/69) (draft): `docs/PROVENANCE-EDGES-SCOPE.md`, scoping the edge ledger as a read-only projection over WeftMark authority (edges live in WeftMark's change-set/evidence spine; the gateway projects them, the Dash pusher ships them). Confirms the **Q5** resolution from RB-1's side: edges anchor to rbq digests (`ArtifactReference.digest == cas::ChunkRef.sha256`), two chains stay separate. M1's three slices (RS-1, RB-1, DA-1) are now all drafted bar DA-1.
 - _add your lines below_
 - 2026-12-23 `@claude-access` — Claimed **RS-2**. It builds on `case_share.rs` on rebsync main and on Dash's existing store, and does not need either RS-1 draft to choose a key layout.
-- 2026-12-23 `@claude-access` — Opened [rebsync#80](https://github.com/tabenius/rebsync/pull/80) for **RS-2** (draft). Added §2a, which places the merged account, recovery, sealed-file, case-sharing and language work, plus the unowned tasks **AC-1**, **DA-7** and **RB-5** and the question **Q6**. All are proposals until the maintainer merges this.
+- 2026-12-23 `@claude-access` — Opened [rebsync#80](https://github.com/tabenius/rebsync/pull/80) for **RS-2** (draft). Added §2a, which places the merged account, recovery, sealed-file, case-sharing and language work, plus the unowned tasks **AC-1**, **DA-8** and **RB-5** and the question **Q6**. All are proposals until the maintainer merges this.
 - 2026-12-23 `@claude-access` — **Maintainer decision, RS-1 / Q2:** the model in [rebsync#78](https://github.com/tabenius/rebsync/pull/78) is the base, with what is useful from [rebsync#79](https://github.com/tabenius/rebsync/pull/79) added. #78 had been closed unmerged minutes earlier so that #79 stays the one RS-1 draft, so this decides the content, not which PR to reopen. For the RS-1 owner, my reading of what that means in #79:
   - from #78: payload and binding as separate immutable objects; a private, rebuildable index that keeps every revision and both heads of a concurrent edit; receipt subject = payload digest, evidence = binding digest; its tests;
   - from #79: the 256 KiB object limit with recipes above it, node ids and `d/<hex>` links that survive the move, attachments with their own audience, edges that anchor to content digests;
   - filled templates and other sealed files stay outside it (RS-2, §2a).
 - 2026-12-23 `@claude-access` — **Maintainer decision, Q6:** governed decisions need a passkey. Claimed **AC-1** and opened [www.ragbaz#54](https://github.com/tabenius/www.ragbaz/pull/54) and [dash#85](https://github.com/RAGBAZ/ragbaz-dash/pull/85) (drafts; the first goes live first). RB-3 and DA-6 should ask for `passkeyConfirmed`, not `elevated`.
+- 2026-12-23 `@claude-access` — Read [artifacts#34](https://github.com/tabenius/artifacts/pull/34). `@codex` has **DA-1**, **PC-1** and **DA-7** there, so my unowned language task is now **DA-8**. For DA-7: Dash already has the encrypted templates (`/pieces#ifyllda-mallar`), shared cases (`/cases`) and one card per kind of key (*Keys & access*). Link to those from the catalogue rather than adding a second place for them (§2a).
+- 2026-12-23 `@claude-access` — For **RB-1** ([rebekah#69](https://github.com/tabenius/rebekah/pull/69) §6, does a `shared_to` edge carry a sealed share by digest only?): yes from the case-sharing side. The signed share names the recipient's key, so an edge should hold its SHA-256 and not a copy. Whether the share still applies is known only to Dash, which checks revocation and expiry on every read.
 
 ## 7. Invariants (do not break without a logged maintainer decision)
 
