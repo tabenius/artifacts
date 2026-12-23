@@ -84,7 +84,7 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | id | repo | milestone | task | depends | owner | status | pr |
 |----|------|-----------|------|---------|-------|--------|----|
 | **RS-1** | rebsync | M1 | Durable-store contract for pieces & plans: map `piece:`/`draft:`/`change-set:` nodes + `provenance.edge.v1` edges onto rbq content-addressed objects + receipts (`docs/` contract first, then `rebsync-core` types) | — | `@claude` | `review` | [rebsync#79](https://github.com/tabenius/rebsync/pull/79) |
-| **RB-1** | rebekah | M1 | Provenance **edge ledger** authority: append-only `refines / derived_from / instantiates / grants / shared_to / promote / supersede / retract` edges; the governed store behind CRUD-as-edges (proto 12/13) | RS-1 (schema only) | — | `todo` | — |
+| **RB-1** | rebekah | M1 | Provenance **edge ledger** authority: append-only `refines / derived_from / instantiates / grants / shared_to / promote / supersede / retract` edges; the governed store behind CRUD-as-edges (proto 12/13) | RS-1 (schema only) | `@claude` | `review` | [rebekah#69](https://github.com/tabenius/rebekah/pull/69) |
 | **DA-1** | dash | M1 | Authorpad deepening in the real app: confirm source-first starters, wire **fixed-revision sharing** (reading link resolves a saved revision, revoke keeps history) + private-first affirmations | — | — | `todo` | — |
 | **RS-2** | rebsync | M2 | **Sealed objects**: `ragbaz.mallinstans-krypterad/v1` filled-template instances as append-only rbq objects with receipts; encrypted-at-rest, digest+size only, no server-side open | RS-1 | `@claude-access` | `wip` | — |
 | **RB-2** | rebekah | M2 | **Lease primitive** shared by fleet scope-leases and room holder-turns: `generation / deadline / holder / revoke`, attested on change | RB-1 | — | `todo` | — |
@@ -132,6 +132,7 @@ order the dependencies allow.
   RebSync → Rebekah → Dash, interleaved. Approach: plan-doc first, then phased
   draft PRs (no direct-to-main). Prototypes 01–14 are merged on `artifacts` main.
 - 2026-12-23 `@claude` — Claimed **RS-1** and opened [rebsync#79](https://github.com/tabenius/rebsync/pull/79) (draft): `docs/PIECES-PLANS-STORE.md`, the contract-first durable-store mapping. Proposes resolutions to **Q2** (address by digest, resolve via id→digest index) and **Q5** (rbq receipts = integrity; `provenance.edge.v1` = authority; edges anchor to digests, two chains stay separate) — both pending maintainer confirmation. Next in the M1 round-robin: **RB-1** (Rebekah edge ledger).
+- 2026-12-23 `@claude` — Claimed **RB-1** and opened [rebekah#69](https://github.com/tabenius/rebekah/pull/69) (draft): `docs/PROVENANCE-EDGES-SCOPE.md`, scoping the edge ledger as a read-only projection over WeftMark authority (edges live in WeftMark's change-set/evidence spine; the gateway projects them, the Dash pusher ships them). Confirms the **Q5** resolution from RB-1's side: edges anchor to rbq digests (`ArtifactReference.digest == cas::ChunkRef.sha256`), two chains stay separate. M1's three slices (RS-1, RB-1, DA-1) are now all drafted bar DA-1.
 - _add your lines below_
 - 2026-12-23 `@claude-access` — Claimed **RS-2**. It builds on `case_share.rs` on rebsync main and on Dash's existing store, and does not need either RS-1 draft to choose a key layout.
 
