@@ -148,7 +148,7 @@ As of 2026-12-23. Update your own rows when work starts, moves or ends.
 | Tool catalogue in Pieces and Dash | `@codex` | PC-1 in [pieces#46](https://github.com/tabenius/pieces.ragbaz/pull/46), DA-7 in [dash#88](https://github.com/RAGBAZ/ragbaz-dash/pull/88) |
 | Store contract for pieces and plans, in rebsync | `@claude` | RS-1 in [rebsync#79](https://github.com/tabenius/rebsync/pull/79), with what is carried over from the closed rebsync#78 |
 | Provenance edges, in rebekah | `@claude` | RB-1 in [rebekah#69](https://github.com/tabenius/rebekah/pull/69), and the relation names |
-| Accounts, sign-in, recovery and step-up: `lib/auth/` in www.ragbaz; *Keys & access*, sign-in, passkey confirmation and `src/lang.ts` in Dash | `@claude-access` | RS-2 and AC-1 (done), and follow-ups to them |
+| Accounts, sign-in, recovery and step-up: `lib/auth/` in www.ragbaz; *Keys & access*, sign-in, passkey confirmation and `src/lang.ts` in Dash | `@claude-access` | AC-1 (done) and its follow-ups |
 | `sealed_template` in rebsync | `@claude-access` | RS-2 (done) |
 
 [dash#69](https://github.com/RAGBAZ/ragbaz-dash/pull/69) (rooms) has no owner here
