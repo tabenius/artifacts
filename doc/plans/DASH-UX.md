@@ -78,7 +78,7 @@ Each is a projection; the operator pivots between them centered on any node.
    promotions, NDA countersignatures, security sign-offs. Each item carries full
    context: what's asked, the evidence, the **blast radius**, who authorized the
    request, and the `chain_hash` trail. An auditable decision desk. (DashPusher's
-   HITL decisions live here.)
+   HITL decisions live here.) Deepened in [`REVIEW-OVERSIGHT-UX.md`](REVIEW-OVERSIGHT-UX.md): observe-first, decide-through-gateway, quorum seats, NDA attestation gate, passkey step-up.
 
 5. **Evidence / trust ledger** — all evidence across the fleet
    (test/ci/review/benchmark/deployment/security/governance), filterable by
@@ -90,9 +90,13 @@ Each is a projection; the operator pivots between them centered on any node.
    as a potentially-hostile process inside a cordon. Show, per session, **what it
    could reach vs. what it did reach** — scope boundaries (file/semantic), network
    egress, capability and secret access, code-path boundary crossings. Flag
-   traversals and attempts; fail-closed interventions are first-class. This is an
+   traversals and attempts; fail-closed interventions are first-class — enforced
+   by the cordon / microVM, surfaced here and decided through governance, not
+   wired to a one-click Dash button (see `RB-4`). This is an
    IDS console for agent behavior, fed by the hypervisor-level tracer — the
-   defensive, white/blue-hat framing the suite is built for.
+   defensive, white/blue-hat framing the suite is built for. Its **observe-only**
+   discipline (no interdiction affordance in Dash; a response routes to the HITL
+   desk) is spelled out in [`REVIEW-OVERSIGHT-UX.md`](REVIEW-OVERSIGHT-UX.md) §5.
 
 7. **Pieces** — drafts/plans being authored (`PIECES-EDITOR.md`): their share/NDA
    state, attachments, conversion to conversations.
