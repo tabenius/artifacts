@@ -10,6 +10,10 @@ permissions:
 defaults:
   run:
     working-directory: Forge
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
     # Static checks; scripts/smoke.sh is the full end-to-end test on a host.
@@ -19,8 +23,11 @@ jobs:
       ${{ (github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local') ||
           (github.server_url != 'https://github.com' && (vars.RAGBAZ_CI == 'local' || vars.RAGBAZ_CI == 'both')) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - run: for f in scripts/*.sh runner/entrypoint.sh; do bash -n "$f"; done
       - run: python3 -m json.tool zot/config.json > /dev/null
       - run: python3 -m py_compile ci/forge_ci.py ci/ci_outputs.py ci/oci_outputs.py mirror/mirror.py

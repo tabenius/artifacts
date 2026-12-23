@@ -16,11 +16,12 @@ jobs:
       ${{ (github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local') ||
           (github.server_url != 'https://github.com' && (vars.RAGBAZ_CI == 'local' || vars.RAGBAZ_CI == 'both')) }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: ${{ github.server_url == 'https://github.com' && 'tabenius/ragbaz-common' || 'mirrors/ragbaz-common' }}
           ref: 0ecfa7e34b3a94dc4efd8c4d03f409f73ccb1083
@@ -29,7 +30,7 @@ jobs:
           # A local job's token is scoped to this repository; read the fleet's
           # private mirror with the read-only token the runner injects.
           token: ${{ github.server_url == 'https://github.com' && github.token || env.RAGBAZ_FORGE_READ_TOKEN }}
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
       - name: Reproduce exact release
@@ -64,9 +65,10 @@ jobs:
           ragbaz-ci-oci "$RUNNER_TEMP/atlas" "${{ github.repository }}:${{ github.run_id }}-${{ github.job }}" > "$RUNNER_TEMP/oci.txt"
           cp "$RUNNER_TEMP/oci.txt" "$RUNNER_TEMP/atlas/oci.txt"
           ragbaz-ci-outputs "$RUNNER_TEMP/atlas"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: github.server_url == 'https://github.com'
         with:
+          retention-days: 7
           name: preservation-atlas
           path: ${{ runner.temp }}/atlas/
           if-no-files-found: error
@@ -75,14 +77,18 @@ jobs:
     # The mirror is pull-only; only GitHub materializes the release on main.
     if: github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: write
     concurrency:
       group: preservation-atlas-main
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # This job pushes the verified release to main.
+          persist-credentials: true
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: preservation-atlas
           path: generated-atlas
