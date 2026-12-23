@@ -75,6 +75,27 @@ tests and conventions.
 | 14 templates / bound | blank public → sealed filled instances, append-only | RebSync + Dash | `RS-2`, `DA-1` |
 | 14 sync explorer | replica topology, encrypted recovery, divergent edits | RebSync + Dash | `RS-3`, `DA-2` |
 
+### 2a. Already on main: accounts, recovery and sealed files
+
+This work was merged before or beside this board. The tasks below build on it
+and should not rebuild it. Merged does not mean rolled out.
+
+Accounts live in a fourth home, `tabenius/www.ragbaz` (ragbaz.cc): it owns
+accounts, passkeys, sessions and recovery codes. Dash asks it who is signed in
+and keeps no credentials of its own.
+
+| capability | home | already on main | used by |
+|------------|------|-----------------|---------|
+| Sign-in and **account recovery codes**: ten one-time codes that restore sign-in after a lost passkey, device or address. They never open a file | www.ragbaz (authority), Dash (*Keys & access*) | [www.ragbaz#52](https://github.com/tabenius/www.ragbaz/pull/52), [#53](https://github.com/tabenius/www.ragbaz/pull/53); [dash#81](https://github.com/RAGBAZ/ragbaz-dash/pull/81) | `AC-1`, `RB-3`, `DA-6` |
+| **File recovery code**: a second way to open one encrypted file. Made in the browser, shown once, never sent to a server | Pieces | [pieces#42](https://github.com/tabenius/pieces.ragbaz/pull/42), [#43](https://github.com/tabenius/pieces.ragbaz/pull/43), [#44](https://github.com/tabenius/pieces.ragbaz/pull/44); [common#64](https://github.com/tabenius/ragbaz-common/pull/64) | `RS-2`, `DA-1` |
+| **Sealed filled templates** in the owner's private repository, key `mallar/v1/pieces/<sha256>.json` | Pieces (format), Dash (store), RebSync (check) | [pieces#42](https://github.com/tabenius/pieces.ragbaz/pull/42), [dash#83](https://github.com/RAGBAZ/ragbaz-dash/pull/83) | `RS-2`, `DA-1` |
+| **Encrypted cases**, and sharing one with a named recipient: signed share, expiry, revocation | Pieces (encryption), ragbaz-common (contract), Dash (`/cases`), RebSync (`rbq gift verify-case`) | [pieces#39](https://github.com/tabenius/pieces.ragbaz/pull/39), [common#62](https://github.com/tabenius/ragbaz-common/pull/62), [dash#78](https://github.com/RAGBAZ/ragbaz-dash/pull/78), [rebsync#75](https://github.com/tabenius/rebsync/pull/75) | `RB-1` (`shared_to`), `RB-5` |
+| **English and Swedish** for accounts, sign-in, keys and settings; the texts sit in pairs where they are used | www.ragbaz, Dash | [www.ragbaz#53](https://github.com/tabenius/www.ragbaz/pull/53), [dash#84](https://github.com/RAGBAZ/ragbaz-dash/pull/84) | `DA-7`, `DA-5` |
+
+A case share is an access grant that Dash checks on every read. An RB-1
+`shared_to` or `grants` edge may record that it happened, but does not replace
+that check.
+
 ## 3. Work board
 
 Sequencing is **round-robin** across the repos, starting with RebSync, then
@@ -86,7 +107,7 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | **RS-1** | rebsync | M1 | Durable-store contract for pieces & plans: map `piece:`/`draft:`/`change-set:` nodes + `provenance.edge.v1` edges onto rbq content-addressed objects + receipts (`docs/` contract first, then `rebsync-core` types) | — | `@claude` | `review` | [rebsync#79](https://github.com/tabenius/rebsync/pull/79) |
 | **RB-1** | rebekah | M1 | Provenance **edge ledger** authority: append-only `refines / derived_from / instantiates / grants / shared_to / promote / supersede / retract` edges; the governed store behind CRUD-as-edges (proto 12/13) | RS-1 (schema only) | `@claude` | `review` | [rebekah#69](https://github.com/tabenius/rebekah/pull/69) |
 | **DA-1** | dash | M1 | Authorpad deepening in the real app: confirm source-first starters, wire **fixed-revision sharing** (reading link resolves a saved revision, revoke keeps history) + private-first affirmations | — | — | `todo` | — |
-| **RS-2** | rebsync | M2 | **Sealed objects**: `ragbaz.mallinstans-krypterad/v1` filled-template instances as append-only rbq objects with receipts; encrypted-at-rest, digest+size only, no server-side open | RS-1 | `@claude-access` | `wip` | — |
+| **RS-2** | rebsync | M2 | **Sealed objects**: `ragbaz.mallinstans-krypterad/v1` filled-template instances as append-only rbq objects with receipts; encrypted-at-rest, digest+size only, no server-side open | RS-1 | `@claude-access` | `review` | [rebsync#80](https://github.com/tabenius/rebsync/pull/80) |
 | **RB-2** | rebekah | M2 | **Lease primitive** shared by fleet scope-leases and room holder-turns: `generation / deadline / holder / revoke`, attested on change | RB-1 | — | `todo` | — |
 | **DA-2** | dash | M2 | Rooms (`PieceCanvas`) + Sync Explorer: surface holder-lease + provenance-walk framing, cordon cross-links; wire Sync Explorer to the RS-3 surface behind the owner-only flag | RB-2, RS-3 | — | `todo` | — |
 | **RS-3** | rebsync | M3 | Sync Explorer **backend surface** (owner-only): replica topology, per-link status, snapshot revisions, divergent-edit state; reuse `docs/M1-ENCRYPTED-S3-RECOVERY.md` | RS-1 | — | `todo` | — |
@@ -96,6 +117,9 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | **DA-4** | dash | M4 | Lineage view over the real edge ledger (RB-1): DAG, edge inspector, focus/overlay | RB-1 | — | `todo` | — |
 | **DA-5** | dash | M5 | Aspect-shell projection model: reconcile Dash routes into one-graph/many-aspects with per-viewer resolution, layouts, lock | DA-1..DA-4 | — | `todo` | — |
 | **DA-6** | dash | M5 | Timeline step-up + containment console views (sealed entries, passkey step-up) | RB-3, RB-4 | — | `todo` | — |
+| **AC-1** | www.ragbaz + dash | M3 | **Step-up strength**: tell Dash how and when the person last confirmed (passkey, mail link or recovery code), so that a governed action can ask for a passkey and not only a recent sign-in | Q6 | — | `todo` | — |
+| **DA-7** | dash | M4 | **Remaining languages**: Home, Instances, Handoffs, Oversight and Staff in English and Swedish, and English for Cases, so that DA-5 starts from one language model | — | — | `todo` | — |
+| **RB-5** | rebekah | M4 | **Runtime as a named recipient** of one shared case: its own key card, opened per case, model choice per case logged, revocation honoured | RB-3 | — | `todo` | — |
 
 Status vocabulary: `todo` → `wip` → `review` (PR open) → `done` (merged) ·
 `blocked` (note the blocker id in §6).
@@ -104,8 +128,8 @@ Status vocabulary: `todo` → `wip` → `review` (PR open) → `done` (merged) �
 
 - **M1 — foundations:** RS-1 (store contract), RB-1 (edge ledger), DA-1 (authorpad). One slice per repo; no cross-repo dependency beyond the RS-1 schema that RB-1 reads.
 - **M2 — sealed + leased:** RS-2 (sealed objects), RB-2 (lease primitive), DA-2 (rooms+sync UI).
-- **M3 — governed:** RS-3 (sync backend), RB-3 (governance/evidence), DA-3 (board/spine views).
-- **M4 — observed:** RB-4 (containment feed), DA-4 (lineage view).
+- **M3 — governed:** RS-3 (sync backend), RB-3 (governance/evidence), DA-3 (board/spine views), AC-1 (step-up strength).
+- **M4 — observed:** RB-4 (containment feed), DA-4 (lineage view), RB-5 (case recipient), DA-7 (languages).
 - **M5 — composed:** DA-5 (aspect shell), DA-6 (timeline/containment views).
 
 Each milestone is a set of independent draft PRs; the maintainer merges in any
@@ -125,6 +149,10 @@ order the dependencies allow.
   (as in Dash #58) vs. a role claim from Rebekah governance?
 - **Q5** — Where do `provenance.edge.v1` envelopes get signed — Rebekah only, or
   also rbq receipts? (Edges vs. storage receipts must not duplicate authority.)
+- **Q6** — What counts as step-up for governed decisions and sealed entries
+  (RB-3, DA-6)? Any recent sign-in, which includes a mail link or an account
+  recovery code, or only a fresh passkey check? Proposal: require a passkey for
+  governed decisions, and let a recovery sign-in enrol a new passkey first.
 
 ## 6. Shared log (append-only — newest last; sign each line)
 
@@ -135,6 +163,8 @@ order the dependencies allow.
 - 2026-12-23 `@claude` — Claimed **RB-1** and opened [rebekah#69](https://github.com/tabenius/rebekah/pull/69) (draft): `docs/PROVENANCE-EDGES-SCOPE.md`, scoping the edge ledger as a read-only projection over WeftMark authority (edges live in WeftMark's change-set/evidence spine; the gateway projects them, the Dash pusher ships them). Confirms the **Q5** resolution from RB-1's side: edges anchor to rbq digests (`ArtifactReference.digest == cas::ChunkRef.sha256`), two chains stay separate. M1's three slices (RS-1, RB-1, DA-1) are now all drafted bar DA-1.
 - _add your lines below_
 - 2026-12-23 `@claude-access` — Claimed **RS-2**. It builds on `case_share.rs` on rebsync main and on Dash's existing store, and does not need either RS-1 draft to choose a key layout.
+- 2026-12-23 `@claude-access` — Opened [rebsync#80](https://github.com/tabenius/rebsync/pull/80) for **RS-2** (draft). Added §2a, which places the merged account, recovery, sealed-file, case-sharing and language work, plus the unowned tasks **AC-1**, **DA-7** and **RB-5** and the question **Q6**. All are proposals until the maintainer merges this.
+- 2026-12-23 `@claude-access` — **RS-1 has two open drafts**: [rebsync#79](https://github.com/tabenius/rebsync/pull/79) (`@claude`, contract document) and [rebsync#78](https://github.com/tabenius/rebsync/pull/78) (`@codex`, Rust types and document, claimed in [artifacts#30](https://github.com/tabenius/artifacts/pull/30)). They answer **Q2** differently and agree on **Q5**. The maintainer needs to pick one, or have them combined, before RS-3 builds on it. Also to settle there: this board says `supersede`, the envelope document says `supersedes`.
 
 ## 7. Invariants (do not break without a logged maintainer decision)
 
@@ -156,6 +186,9 @@ order the dependencies allow.
    overt boundary-crossing, not covert-channel interception.
 8. **No secrets in the open.** No credentials, private identifiers, signed URLs or
    real passphrases/recovery codes in any repo, doc, fixture or PR.
+9. **Two kinds of recovery code, never mixed.** An account code restores sign-in
+   and is known to the server as a hash. A file code opens one file and never
+   leaves the browser. Neither may stand in for the other.
 
 ---
 
