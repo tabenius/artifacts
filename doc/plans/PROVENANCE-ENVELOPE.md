@@ -87,6 +87,12 @@ Every edge is the same object:
 
 A closed set. Add to it centrally; do not invent per-tool relations.
 
+> **Maintainer decision Q7 (2026-12-23):** this set is adopted. `retracts`,
+> `restores`, `promotes`, `instantiates` and `shared_to` are added below;
+> `supersedes` is the spelling (never `supersede`). `grants` stays open until a
+> case needs it (a lease hand-off, `RB-2`, is a candidate). See the integration
+> [board](INTEGRATION-DASH-REBSYNC-REBEKAH.md) §5/§6.
+
 | relation | from → to | meaning | realized today by |
 |----------|-----------|---------|-------------------|
 | `supersedes` | new → old, same identity | replacement; old marked superseded | handoff `supersede`, evidence `SUPERSEDED` |
@@ -101,6 +107,11 @@ A closed set. Add to it centrally; do not invent per-tool relations.
 | `inherits_evidence` | B's evidence ref → A's evidence | sealed evidence carried across a boundary | cross-boundary doc |
 | `produced` | evidence → subject | an evidence record about a subject | `EvidenceSubject` |
 | `continues` | successor session → predecessor | a Hypomnema move | MVH v2 `lineage` |
+| `retracts` | marker → node, same identity | withdrawal; the node is marked retracted, not deleted | CRUD-as-edges delete (board proto 12/13); lease revoke (`RB-2`) |
+| `restores` | marker → node, same identity | reinstates a retracted node | CRUD-as-edges undo |
+| `promotes` | authority node → observation | a read-only Frog observation promoted to WeftMark authority | Frog → WeftMark promotion (board proto 12) |
+| `instantiates` | instance → template | an instance filled from a blank template | bound/sealed template instance (`RS-2`) |
+| `shared_to` | share → subject | a recipient grant that references the subject by digest, never its bytes | case share (`ragbaz.arendedelning/v1`); pieces reading link |
 
 ## 4. Freshness and supersession
 
