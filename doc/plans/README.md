@@ -17,6 +17,7 @@ directory points at it.
 | `PROVENANCE-ALTITUDES.md` | draft → plan → task → change set → set ancestry (both §7 decisions resolved) |
 | `PIECES-EDITOR.md` | the pieces editor (authoring home for drafts): attachments, inline refs, per-viewer permission resolution, share/convert/NDA |
 | `DASH-UX.md` | ground-up Dash UX vision: one-graph/many-aspects projection engine, the aspects, principles, migration |
+| `REVIEW-OVERSIGHT-UX.md` | deepens the review surface (`DASH-UX.md` §3 aspects 4/5/6): triage-and-decide over governance/HITL (RB-3), computed-up evidence, and the observe-only containment console (RB-4); the UX contract DA-3/4/6 render against |
 | `HYPOMNEMA-MOVE.md` | mneme MVH v2 — quiesce-and-handoff session move semantics |
 | `INTERIM-ORCHESTRATION.md` | temporary three-party coordination rules (PR-as-claim, doc/plans-as-ledger) while the fleet backends are down; folds back into AGENTS.md |
 | `INTEGRATION-DASH-REBSYNC-REBEKAH.md` | **active coordination board** for integrating the Dash prototypes (01–14) into the three production repos (RebSync substrate → Rebekah runtime → Dash UI, interleaved); multi-agent work board, task ids, invariants and shared log |
