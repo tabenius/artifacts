@@ -19,6 +19,7 @@ directory points at it.
 | `DASH-UX.md` | ground-up Dash UX vision: one-graph/many-aspects projection engine, the aspects, principles, migration |
 | `HYPOMNEMA-MOVE.md` | mneme MVH v2 — quiesce-and-handoff session move semantics |
 | `INTERIM-ORCHESTRATION.md` | temporary three-party coordination rules (PR-as-claim, doc/plans-as-ledger) while the fleet backends are down; folds back into AGENTS.md |
+| `INTEGRATION-DASH-REBSYNC-REBEKAH.md` | **active coordination board** for integrating the Dash prototypes (01–14) into the three production repos (RebSync substrate → Rebekah runtime → Dash UI, interleaved); multi-agent work board, task ids, invariants and shared log |
 
 ## Status
 
