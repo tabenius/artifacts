@@ -16,6 +16,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   portable-core:
     # Same placement gate as the other fleet repositories: github (default),
@@ -24,12 +28,15 @@ jobs:
       ${{ (github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local') ||
           (github.server_url != 'https://github.com' && (vars.RAGBAZ_CI == 'local' || vars.RAGBAZ_CI == 'both')) }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: wasm32-wasip2,wasm32-unknown-unknown
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '24'
       - name: Verify the WIT dependency is the exact vendored contract
@@ -66,9 +73,10 @@ jobs:
           ragbaz-ci-oci out "${{ github.repository }}:${{ github.run_id }}-${{ github.job }}" > "$RUNNER_TEMP/oci.txt"
           cp "$RUNNER_TEMP/oci.txt" out/oci.txt
           ragbaz-ci-outputs out
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: github.server_url == 'https://github.com'
         with:
+          retention-days: 7
           name: portable-core-probe
           path: |
             evaluations/portable-core/Cargo.lock

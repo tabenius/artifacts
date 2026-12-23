@@ -8,6 +8,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   qualify:
     # Same placement gate as the other fleet repositories: github (default),
@@ -16,13 +20,14 @@ jobs:
       ${{ (github.server_url == 'https://github.com' && vars.RAGBAZ_CI != 'local') ||
           (github.server_url != 'https://github.com' && (vars.RAGBAZ_CI == 'local' || vars.RAGBAZ_CI == 'both')) }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       TZ: UTC
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
       - name: Set output directories
@@ -69,7 +74,7 @@ jobs:
           ARTIFACT_OUTPUT="$RUNNER_TEMP/rebuilt-releases" BUILDER_OUTPUT="$RUNNER_TEMP/rebuilt-web" npm run build --prefix artifact-builder
           cmp "$ARTIFACT_OUTPUT/builder.zip" "$RUNNER_TEMP/rebuilt-releases/builder.zip"
       - name: Checkout pinned WeftMark for independent evidence capture
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: ${{ github.server_url == 'https://github.com' && 'tabenius/weftmark' || 'mirrors/WeftMark' }}
           ref: ec65e611e645dfedbcc0bcc16a29b9ea24d78c74
@@ -78,7 +83,7 @@ jobs:
           # A local job's token is scoped to this repository; read the fleet's
           # private mirror with the read-only token the runner injects.
           token: ${{ github.server_url == 'https://github.com' && github.token || env.RAGBAZ_FORGE_READ_TOKEN }}
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - name: Install pinned WeftMark and capture command-bound evidence
         run: |
           set -eu
@@ -104,9 +109,10 @@ jobs:
           ragbaz-ci-oci "$ARTIFACT_OUTPUT" "${{ github.repository }}:${{ github.run_id }}-${{ github.job }}" > "$RUNNER_TEMP/oci.txt"
           cp "$RUNNER_TEMP/oci.txt" "$ARTIFACT_OUTPUT/oci.txt"
           ragbaz-ci-outputs "$ARTIFACT_OUTPUT"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always() && github.server_url == 'https://github.com'
         with:
+          retention-days: 7
           name: builder-alpha-releases-and-evidence
           path: ${{ runner.temp }}/artifact-releases/
           if-no-files-found: error

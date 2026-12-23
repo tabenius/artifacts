@@ -11,9 +11,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  packages: write
-  id-token: write
-  attestations: write
 concurrency:
   group: render-image-${{ github.ref }}
   cancel-in-progress: true
@@ -22,7 +19,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - name: Verify the vendored source archive before building anything
@@ -31,9 +28,9 @@ jobs:
           cd render
           sha=$(sha256sum vendor/ragbaz-common-0fdff6e.tar.gz | cut -d' ' -f1)
           grep -q "$sha" contract.json || { echo "archive drift: $sha" >&2; exit 1; }
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Build (loads locally; no push yet)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: render
           platforms: linux/amd64
@@ -44,8 +41,9 @@ jobs:
         run: |
           set -eu
           work=$(mktemp -d)
+          # mktemp makes the directory private to this user, so the container runs as it.
           flags="--rm --network=none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m
-                 --security-opt no-new-privileges:true --cap-drop ALL"
+                 --security-opt no-new-privileges:true --cap-drop ALL --user $(id -u):$(id -g)"
           docker run $flags -v "$work:$work" ragbaz-render:ci \
             --input /opt/render/tests/fixture.md --output "$work/a.html" -v
           docker run $flags -v "$work:$work" ragbaz-render:ci \
@@ -75,16 +73,36 @@ jobs:
               contract:contract.schema,
               builtAt:new Date().toISOString(),
             },null,2)+"\n");'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: render-oci
           path: |
             render.oci
             render.oci.json
           retention-days: 14
-      - name: Publish on main
-        if: github.ref == 'refs/heads/main'
-        uses: docker/build-push-action@v6
+  # Its own job, so a pull request never holds a token that can publish. The step
+  # it replaces had no registry login and could not have pushed; publishing now
+  # takes a manual run on main.
+  publish:
+    needs: qualify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: render
           platforms: linux/amd64
