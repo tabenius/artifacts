@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.server_url == 'https://github.com' && 'tabenius/ragbaz-common' || 'mirrors/ragbaz-common' }}
           ref: 0ecfa7e34b3a94dc4efd8c4d03f409f73ccb1083
@@ -30,7 +30,7 @@ jobs:
           # A local job's token is scoped to this repository; read the fleet's
           # private mirror with the read-only token the runner injects.
           token: ${{ github.server_url == 'https://github.com' && github.token || env.RAGBAZ_FORGE_READ_TOKEN }}
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - name: Reproduce exact release
@@ -65,7 +65,7 @@ jobs:
           ragbaz-ci-oci "$RUNNER_TEMP/atlas" "${{ github.repository }}:${{ github.run_id }}-${{ github.job }}" > "$RUNNER_TEMP/oci.txt"
           cp "$RUNNER_TEMP/oci.txt" "$RUNNER_TEMP/atlas/oci.txt"
           ragbaz-ci-outputs "$RUNNER_TEMP/atlas"
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.server_url == 'https://github.com'
         with:
           retention-days: 7
@@ -84,11 +84,11 @@ jobs:
       group: preservation-atlas-main
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # This job pushes the verified release to main.
           persist-credentials: true
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: preservation-atlas
           path: generated-atlas
