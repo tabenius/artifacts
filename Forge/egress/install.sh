@@ -26,6 +26,7 @@ install -d -o apt-cacher-ng -g apt-cacher-ng -m 0755 /srv/cache/apt-cacher-ng
 install -D -m 0755 "$here/apt-proxy-detect" /usr/local/lib/ragbaz/apt-proxy-detect
 printf 'Acquire::http::Proxy-Auto-Detect "/usr/local/lib/ragbaz/apt-proxy-detect";\nAcquire::https::Proxy-Auto-Detect "/usr/local/lib/ragbaz/apt-proxy-detect";\n' \
   > /etc/apt/apt.conf.d/01ragbaz-proxy
+install -m 0644 "$here/apt-bandwidth.conf" /etc/apt/apt.conf.d/02ragbaz-bandwidth
 
 systemctl daemon-reload
 systemctl enable --now squid apt-cacher-ng
