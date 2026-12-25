@@ -20,6 +20,7 @@ directory points at it.
 | `REVIEW-OVERSIGHT-UX.md` | deepens the review surface (`DASH-UX.md` §3 aspects 4/5/6): triage-and-decide over governance/HITL (RB-3), computed-up evidence, and the observe-only containment console (RB-4); the UX contract DA-3/4/6 render against |
 | `HYPOMNEMA-MOVE.md` | mneme MVH v2 — quiesce-and-handoff session move semantics |
 | `INTERIM-ORCHESTRATION.md` | temporary three-party coordination rules (PR-as-claim, doc/plans-as-ledger) while the fleet backends are down; folds back into AGENTS.md |
+| `CODEX-HANDOFF.md` | living briefing for a fresh `@codex` session joining the integration: what to read, the claim-first protocol, current state, what unblocks `@claude` (esp. RB-CI), and the open questions needing Codex's view |
 | `INTEGRATION-DASH-REBSYNC-REBEKAH.md` | **active coordination board** for integrating the Dash prototypes (01–14) into the three production repos (RebSync substrate → Rebekah runtime → Dash UI, interleaved); multi-agent work board, task ids, invariants and shared log |
 
 ## Status
