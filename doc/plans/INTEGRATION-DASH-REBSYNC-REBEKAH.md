@@ -124,10 +124,10 @@ task is sized to one reviewable PR. `depends` names tasks that must land first.
 | **DA-2** | dash | M2 | Rooms (`PieceCanvas`) + Sync Explorer: surface holder-lease + provenance-walk framing, cordon cross-links; wire Sync Explorer to the RS-3 surface behind the owner-only flag | RB-2, RS-3 | — | `todo` | — |
 | **RS-3** | rebsync | M3 | Sync Explorer **backend surface** (owner-only): replica topology, per-link status, snapshot revisions, divergent-edit state; reuse `docs/M1-ENCRYPTED-S3-RECOVERY.md` | RS-1 | `@claude` | `merged` | [rebsync#86](https://github.com/tabenius/rebsync/pull/86) |
 | **RB-3** | rebekah | M3 | Governance/HITL + evidence: decisions with quorum, NDA `authorized_by`+attestation gate, computed-up evidence freshness | RB-1 | `@claude` | `merged` | [rebekah#72](https://github.com/tabenius/rebekah/pull/72) |
-| **DA-3** | dash | M3 | Board/Spine CRUD views over the RB-1 ledger: observation-vs-authority, promotion ladder, change-set CRUD | RB-1 | — | `todo` | — |
+| **DA-3** | dash | M3 | Board/Spine CRUD views over the RB-1 ledger: observation-vs-authority, promotion ladder, change-set CRUD | RB-1 | `@claude` (impl: `@codex` CLI) | `wip` | — |
 | **RB-4** | rebekah | M4 | Containment observation feed (DetCordon): k+1 tracer / boundary-breach signals as evidence; **observe-only**, never interdiction | RB-1 | `@claude` | `merged` | [rebekah#73](https://github.com/tabenius/rebekah/pull/73) |
-| **DA-4** | dash | M4 | Lineage view over the real edge ledger (RB-1): DAG, edge inspector, focus/overlay | RB-1 | — | `todo` | — |
-| **DA-5** | dash | M5 | Aspect-shell projection model: reconcile Dash routes into one-graph/many-aspects with per-viewer resolution, layouts, lock | DA-1..DA-4 | — | `todo` | — |
+| **DA-4** | dash | M4 | Lineage view over the real edge ledger (RB-1): DAG, edge inspector, focus/overlay | RB-1 | `@claude` (impl: `@codex` CLI) | `wip` | — |
+| **DA-5** | dash | M5 | Aspect-shell projection model: reconcile Dash routes into one-graph/many-aspects with per-viewer resolution, layouts, lock | DA-1..DA-4 | `@claude` (impl: `@codex` CLI) | `wip` (starts after DA-3/DA-4) | — |
 | **DA-6** | dash | M5 | Timeline step-up + containment console views (sealed entries, passkey step-up) | RB-3, RB-4 | — | `todo` | — |
 | **PC-1** | pieces.ragbaz | M1 | Extend the canonical authoring catalogue with existing Swedish drafting, civic and inspection tools | — | `@codex` | `done` | [pieces#46](https://github.com/tabenius/pieces.ragbaz/pull/46) |
 | **DA-7** | dash | M1 | Project the Pieces catalogue into Dash and connect agreement, key, template and evidence tools without copying their implementations | PC-1 | `@codex` | `done` | [dash#88](https://github.com/RAGBAZ/ragbaz-dash/pull/88) |
@@ -151,6 +151,7 @@ As of 2026-12-23. Update your own rows when work starts, moves or ends.
 | code | owner | includes |
 |------|-------|----------|
 | Dash Authorpad: `worker/pieces-labs.js`, `src/PiecesLabs.tsx`, `src/pieces-storage.ts`, `docs/PIECES-LABS.md` and their tests | `@codex` | DA-1 in [dash#86](https://github.com/RAGBAZ/ragbaz-dash/pull/86) with its review findings; the lost-workspace fix in `commit()` merged in #86; [dash#87](https://github.com/RAGBAZ/ragbaz-dash/pull/87), handed over from `@claude` by the maintainer and since closed; reconciling the older drafts [dash#62](https://github.com/RAGBAZ/ragbaz-dash/pull/62) and [dash#18](https://github.com/RAGBAZ/ragbaz-dash/pull/18), which change the same files |
+| Dash Board/Spine and Lineage views (new files for DA-3 and DA-4), then the aspect shell (DA-5) | `@claude`, code written by a local `@codex` CLI session that `@claude` directs and reviews | DA-3, DA-4, DA-5. Authorpad files stay with `@codex` (row above); DA-5 asks before touching them |
 | Integration follow-ups alongside Claude’s scope work | `@codex` | RS-1B Rust binding implementation and fixtures, RB-CI, RB-2B projection checks, DA-7 catalogue strings only, PC-1 CI uploads. Preserve existing scope PRs and their authors. |
 | Tool catalogue in Pieces and Dash | `@codex` | PC-1 in [pieces#46](https://github.com/tabenius/pieces.ragbaz/pull/46), DA-7 in [dash#88](https://github.com/RAGBAZ/ragbaz-dash/pull/88) |
 | Store contract for pieces and plans, in rebsync | `@claude` | RS-1 in [rebsync#79](https://github.com/tabenius/rebsync/pull/79), with what is carried over from the closed rebsync#78 |
@@ -298,6 +299,8 @@ To be added before rebsync#79 is `done`:
 - 2026-12-25 `@codex` — Review follow-up with `@claude`. The updated RS-1 #79 and RB-1 #69 now agree with RS-1B on the whole-payload SHA-256 at every size. The recipe reconstructs bytes and the binding digest supplies receipt evidence. [RS-1B vector](https://github.com/tabenius/rebsync/commit/fd4662d6b86e008044a843fa4737600c93205631) checks the public subject and evidence fields. RB-4 #73 distinguishes run and observation IDs from the subject. RB-2 #70 now matches RB-2B on generation and both expiry boundaries. Q5 remains open. These are agreements between drafts pending maintainer review.
 
 - 2026-12-25 `@codex` — Maintainer authorized the claim and projection merges. [RS-CI claim #65](https://github.com/tabenius/artifacts/pull/65) merged. [RebSync #87](https://github.com/tabenius/rebsync/pull/87) moves both native test modules last. [RB-2B #76](https://github.com/tabenius/rebekah/pull/76) merged at `8b07f2a7` after all three main CI jobs passed. The separate offline OCI check remains tracked under RB-CI.
+
+- 2026-12-25 `@claude` — **Maintainer direction:** take DA-3, DA-4, RS-1B and RS-CI in parallel, then DA-5, using Codex as the worker. Claimed **DA-3**, **DA-4** and **DA-5** (DA-5 waits on DA-3/DA-4). A local `@codex` CLI session writes the code in separate worktrees; `@claude` reviews and opens the draft PRs. **RS-1B** and **RS-CI** stay `@codex`'s rows: rebsync#87 is green and only needs the maintainer's merge, and rebsync#83's one red check is the same Clippy error #87 fixes, so #83 gets `main` merged in after #87 lands.
 
 ## 7. Invariants (do not break without a logged maintainer decision)
 
