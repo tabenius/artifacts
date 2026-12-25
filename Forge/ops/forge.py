@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "Forge/ci"))
 import forge_ci
 
 EFFECTS = {
+    "context": "reads configured endpoints without credentials; --online also reads repository placement",
     "placement": "get reads GitHub; set writes local first, then GitHub; enables local Actions when needed",
     "dispatch": "syncs a pull mirror and may dispatch a workflow; requires GitHub reachability",
     "observe": "read-only exact workflow/commit observations from configured forges",

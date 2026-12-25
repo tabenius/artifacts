@@ -182,6 +182,39 @@ def placement(args):
     return placement_doc(owner, name, target)
 
 
+def context(args):
+    """Public discovery projection: no credential values/references or writes."""
+    registry = endpoints()
+    visible = []
+    for key in ("fleet-forge", "github"):
+        if key not in registry:
+            continue
+        endpoint = registry[key]
+        url = endpoint["api_url"]
+        parsed = urllib.parse.urlsplit(url)
+        if (parsed.scheme not in ("http", "https") or not parsed.hostname
+                or parsed.username or parsed.password or parsed.query or parsed.fragment):
+            raise ValueError("invalid configured endpoint URL")
+        visible.append({"id": key, "api_url": url, "dialect": endpoint["dialect"],
+                        "capabilities": endpoint.get("capabilities", {})})
+    result = {"schema": "ragbaz.forge.context/1", "observed_at": now(),
+              "source": str(Path(os.environ.get("RAGBAZ_FORGE_ENDPOINTS", HERE / "endpoints.json"))),
+              "endpoints": visible, "placement": {"state": "not_queried"},
+              "default_target": "local" if "fleet-forge" in registry else
+                                "github" if "github" in registry else None,
+              "default_reason": "configured local endpoint first, then configured GitHub; not a health check",
+              "authority": "discovery only; not permission to dispatch"}
+    if args.online:
+        if not args.repository:
+            raise ValueError("--online needs OWNER/NAME")
+        try:
+            doc = placement(args)
+            result["placement"] = {"state": "observed", "document": doc}
+        except Forge.Unavailable:
+            result["placement"] = {"state": "unavailable"}
+    return result
+
+
 def dispatch(args):
     owner, name = split(args.repository)
     forges = endpoints()
@@ -352,6 +385,10 @@ def record(args):
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
+    c = sub.add_parser("context", help="read-only endpoint discovery; optional online placement read")
+    c.add_argument("repository", nargs="?")
+    c.add_argument("--online", action="store_true")
+    c.set_defaults(action="get")
     p = sub.add_parser("placement")
     p.add_argument("action", choices=["get", "set"])
     p.add_argument("repository")
@@ -387,7 +424,7 @@ def main():
             result, code = verify(args)
             print(json.dumps(result, indent=2))
             sys.exit(code)
-        result = {"placement": placement, "dispatch": dispatch, "observe": observe, "record": record}[args.command](args)
+        result = {"context": context, "placement": placement, "dispatch": dispatch, "observe": observe, "record": record}[args.command](args)
     except Forge.Unavailable as error:
         sys.exit(f"forge_ci: forge unavailable: {error}")
     except ValueError:

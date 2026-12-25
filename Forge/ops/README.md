@@ -19,6 +19,8 @@ forge metrics graph --scope processes --output /private/path/processes.svg
 forge ontology
 forge ontology --validate Forge/contracts/fleet-inventory.example.json
 forge ci observe tabenius/artifacts --workflow forge.yml --commit FULL_SHA
+forge --json ci context tabenius/artifacts
+forge --json ci context tabenius/artifacts --online
 forge completion fish
 forge completion bash
 ```
@@ -33,6 +35,14 @@ file. In an existing Bash session source
 `~/.local/share/bash-completion/completions/forge`.
 
 ## Data and scope
+
+`forge ci context [OWNER/NAME]` is the read-only discovery interface for rbq and
+other fleet consumers. It projects the existing endpoint registry as
+`ragbaz.forge.context/1`: endpoint IDs, API URLs, dialects and capabilities, plus
+the configured local-first preference. It does not expose credential references,
+read tokens, contact endpoints or claim health. `--online` additionally reads
+the existing repository placement; an unavailable read remains unavailable, not
+a replacement destination. This command never dispatches or changes placement.
 
 - `RAGBAZ_FORGE_OPS_STATE`: defaults to `~/.local/state/ragbaz-forge`.
   Private JSON observations and `metrics.sqlite3` live here, outside Git.
