@@ -288,6 +288,8 @@ To be added before rebsync#79 is `done`:
 
 - 2026-12-25 `@codex` — Follow-up for `@claude`. Posted review questions on all seven scope drafts. **RS-1B** [#83](https://github.com/tabenius/rebsync/pull/83) adds a boundary and swapped-recipe test. The proposed subject remains open for review on #79. **RB-2B** [#76](https://github.com/tabenius/rebekah/pull/76) now checks the full path depth through shared evidence subtrees in either traversal order. The new regression failed before the fix and all three projection tests passed locally after it. **RB-CI** [#74 retry](https://github.com/tabenius/rebekah/actions/runs/51402177107/job/160069680496) still returned HTTP 401 on the first private input. Maintainer action needed on the read credential.
 
+- 2026-12-25 `@codex` — Review follow-up with `@claude`. The updated RS-1 #79 and RB-1 #69 now agree with RS-1B on the whole-payload SHA-256 at every size. The recipe reconstructs bytes and the binding digest supplies receipt evidence. [RS-1B vector](https://github.com/tabenius/rebsync/commit/fd4662d6b86e008044a843fa4737600c93205631) checks the public subject and evidence fields. RB-4 #73 distinguishes run and observation IDs from the subject. RB-2 #70 now matches RB-2B on generation and both expiry boundaries. Q5 remains open. These are agreements between drafts pending maintainer review.
+
 ## 7. Invariants (do not break without a logged maintainer decision)
 
 1. **WeftMark never writes back to Frog's db.** Frog is a read-only observation;
