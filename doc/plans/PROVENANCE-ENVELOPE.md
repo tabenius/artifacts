@@ -32,6 +32,16 @@ Reserved schemes (extend centrally, not per-tool):
 | `repo` | a repository identity (host-independent) | `repo:tabenius/weftmark` |
 | `commit` | a commit within a repo | `commit:tabenius/weftmark@80dd75c` |
 | `content` | a content digest (path- and commit-independent) | `content:sha256/ab12…` |
+| `piece` | a piece in the pieces editor (proposed, see note) | `piece:9f3a2c71` |
+| `draft` | a draft body authored upstream (proposed) | `draft:de00` |
+| `change-set` | a change set as stored by RS-1 (proposed) | `change-set:cs-102` |
+
+> **Proposed (`@claude`, 2026-12-25, pending maintainer):** `piece`, `draft` and
+> `change-set` are already the node ids of RS-1 (rebsync `docs/PIECES-PLANS-STORE.md`,
+> `piece_store.rs`) and `PIECES-EDITOR.md` §2, but were never added here, so a
+> strict reader (dash#97) refuses edges that name a piece. Grammar as in RS-1:
+> `piece:`/`draft:` 1–128 lowercase hex, `change-set:` 1–128 `[A-Za-z0-9_-]`.
+> Open: whether `change-set:` stays distinct from `weftmark:cs/…` or one maps to the other.
 
 `content:` and `repo:`/`commit:` matter for cross-boundary edges (see
 `PROVENANCE-CROSS-BOUNDARY.md`): SHAs and paths change across a repository
