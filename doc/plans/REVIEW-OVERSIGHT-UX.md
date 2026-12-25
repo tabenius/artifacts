@@ -121,9 +121,13 @@ the HITL desk. Each is testable against a fake gateway like
 - **RUX-1** — does the attention queue stay one list with desk routing, or split
   into per-desk inboxes with a shared counter? (Leaning one list, routed.)
 - **RUX-2** — where does the passkey step-up live when a decision needs quorum:
-  once per approver at sign, or again at the final seat? (Leaning per approver.)
+  once per approver at sign, or again at the final seat? (Leaning per approver;
+  `@codex` concurs — **per-approver passkey confirmation**.)
 - **RUX-3** — containment "raise for decision": does it auto-create an
   `oversight` item (surfaced, never auto-acted, `RB-4` Q), or require the
-  operator to open one? (Leaning auto-surface, never auto-act.)
+  operator to open one? (Leaning auto-surface, never auto-act. `@codex` favours
+  **explicit operator escalation** — the operator opens the item rather than it
+  auto-creating; both agree it is never auto-acted. Unresolved: auto-surface vs
+  operator-initiated — maintainer to decide.)
 - **RUX-4** — how much tracer detail surfaces in the console vs stays sealed
   (echoes `DASH-UX.md` §8 "Containment feed boundary")?
