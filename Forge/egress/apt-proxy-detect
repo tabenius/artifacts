@@ -1,0 +1,9 @@
+#!/bin/bash
+# Acquire::http(s)::Proxy-Auto-Detect, called with the URI. Plain HTTP goes to
+# the apt cache, HTTPS through the egress ledger's apt principal; either falls
+# back to DIRECT when its service does not answer, so apt is never blocked.
+up() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+case "$1" in
+  https://*) up 3134 && echo http://127.0.0.1:3134 || echo DIRECT ;;
+  *)         up 3142 && echo http://127.0.0.1:3142 || echo DIRECT ;;
+esac

@@ -24,6 +24,11 @@ services:
     <<: *hardening
     image: codeberg.org/forgejo/forgejo:17.0.2-rootless@sha256:39362ab93a94c0c9b8b330d2a877ddbb3f02fa8c0cba1b8d686d437b39f36a04
     user: "1000:1000"
+    # Pull mirrors resolve github.com themselves. Docker captures the host's
+    # resolver when the container starts, which goes stale when the host moves
+    # networks (2026-12-25: a dead 10.0.0.1 failed every scheduled fetch).
+    dns: [1.1.1.1, 9.9.9.9]
+    extra_hosts: ["host.docker.internal:host-gateway"]
     environment:
       FORGEJO__server__DOMAIN: ${FORGE_DOMAIN}
       FORGEJO__server__ROOT_URL: ${FORGE_ROOT_URL}
@@ -53,6 +58,11 @@ services:
       # public HTTPS ROOT_URL that other instances can reach.
       FORGEJO__federation__ENABLED: ${FORGE_FEDERATION:-true}
       FORGEJO__migrations__ALLOWED_DOMAINS: github.com,*.github.com,codeberg.org,code.forgejo.org
+      # Mirror and migration fetches leave through the egress ledger's
+      # `forgejo` principal (Forge/egress); local traffic stays direct.
+      FORGEJO__proxy__PROXY_ENABLED: "true"
+      FORGEJO__proxy__PROXY_URL: http://host.docker.internal:3130
+      FORGEJO__proxy__PROXY_HOSTS: github.com,*.github.com,*.githubusercontent.com,codeberg.org,code.forgejo.org
       # Large repositories (multi-GB forks) need more than the 10-minute default.
       FORGEJO__git_0X2E_timeout__MIGRATE: ${FORGE_GIT_TIMEOUT:-3600}
       FORGEJO__git_0X2E_timeout__MIRROR: ${FORGE_GIT_TIMEOUT:-3600}
@@ -233,6 +243,25 @@ services:
     # Distroless image: no shell for a healthcheck; scripts/smoke.sh probes /v2/.
     networks: [forge]
 
+  # docker.io pull-through cache for the host daemon ("registry-mirrors" in
+  # /etc/docker/daemon.json). Zot keeps explicit mirror/ paths and private
+  # repositories; Docker's mirror protocol needs docker.io names at the root,
+  # so this cache is separate and holds nothing but public docker.io content.
+  docker-hub-cache:
+    <<: *hardening
+    image: docker.io/library/registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+    environment:
+      REGISTRY_PROXY_REMOTEURL: https://registry-1.docker.io
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+      OTEL_TRACES_EXPORTER: none
+      HTTPS_PROXY: http://host.docker.internal:3133
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - docker-hub-cache:/var/lib/registry
+    ports:
+      - 127.0.0.1:${DOCKER_HUB_CACHE_PORT:-5301}:5000
+    networks: [forge]
+
 secrets:
   forgejo_secret_key: {file: ./secrets/forgejo-secret-key}
   forgejo_internal_token: {file: ./secrets/forgejo-internal-token}
@@ -250,6 +279,7 @@ volumes:
   dind-certs:
   dind-data:
   zot-data:
+  docker-hub-cache:
 
 networks:
   forge: {}

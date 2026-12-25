@@ -3,7 +3,7 @@
 optionally, archive each mirror as a verified Git bundle in RustFS.
 
   mirror.py [--owner tabenius --owner RAGBAZ ...] [--only NAME ...]
-            [--retry-empty] [--archive] [--jobs 4]
+            [--retry-empty] [--archive] [--full] [--jobs 4]
 
 Public sources become Forgejo pull mirrors (Forgejo fetches on its interval).
 Private sources are host-pushed: fetched with the host's GitHub credentials,
@@ -12,6 +12,16 @@ independently. Every repository yields a ragbaz.forge.mirror-observation/1
 document under STATE/observations/. Runs from the state directory
 (RAGBAZ_MIRROR_STATE, default ~/.local/state/github-forgejo), which holds the
 Forgejo tokens, the credential helper and Git caches; nothing secret is printed.
+
+To spare a thin uplink, a repository whose GitHub pushed_at equals the one
+recorded by its last verified observation is not contacted over Git at all;
+the observation says so and carries the previous ref digest forward. That is a
+change hint, not a ref comparison: --full checks every repository's refs.
+Host-pushed caches fetch incrementally, LFS is only consulted when the fetch
+changed refs, and the cache itself stands in for a second ls-remote. Pull
+mirrors are created without a fetch interval: Forgejo fetches only when this
+script sees GitHub's refs differ and asks it to. STATE/exclude lists
+owner/name repositories (large upstream forks) that are never mirrored.
 """
 import argparse
 import concurrent.futures
@@ -80,8 +90,16 @@ def sources(owner):
     me = subprocess.check_output(["gh", "api", "user", "--jq", ".login"], text=True).strip()
     path = "user/repos?affiliation=owner&per_page=100" if owner == me else f"orgs/{owner}/repos?type=all&per_page=100"
     out = subprocess.check_output(["gh", "api", "--paginate", path, "--jq",
-                                   ".[] | {name, private, default_branch, size, owner: .owner.login}"], text=True)
+                                   ".[] | {name, private, default_branch, size, pushed_at, owner: .owner.login}"], text=True)
     return [json.loads(line) for line in out.splitlines() if line.strip()]
+
+
+def excluded():
+    try:
+        lines = (STATE / "exclude").read_text().splitlines()
+    except FileNotFoundError:
+        return set()
+    return {line.strip().lower() for line in lines if line.strip() and not line.startswith("#")}
 
 
 def ensure_owner(dest_owner):
@@ -92,12 +110,27 @@ def ensure_owner(dest_owner):
                          "description": "Private mirrors of github.com/" + dest_owner}, token_file="org-token")
 
 
+def observation_path(repo):
+    return STATE / "observations" / repo["owner"] / (repo["name"] + ".json")
+
+
+def unchanged_since_verified(repo):
+    """The last verified observation if GitHub reports no push since it."""
+    try:
+        prior = json.loads(observation_path(repo).read_text())
+    except (OSError, ValueError):
+        return None
+    if prior.get("verified") and repo.get("pushed_at") and prior.get("source_pushed_at") == repo["pushed_at"]:
+        return prior
+    return None
+
+
 def observation(repo, dest_owner, mode, **fields):
     doc = {"schema": "ragbaz.forge.mirror-observation/1",
            "source": {"forge": "github", "owner": repo["owner"], "name": repo["name"]},
            "destination": {"forge": "fleet-forge", "owner": dest_owner, "name": repo["name"]},
            "mode": mode, "observed_at": now(), **fields}
-    path = STATE / "observations" / repo["owner"] / (repo["name"] + ".json")
+    path = observation_path(repo)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(doc, indent=2) + "\n")
@@ -142,9 +175,15 @@ def archive(dest_owner, name, source_owner):
         return {"uri": uri, "sha256": digest, "size": len(data), "restored": restored}
 
 
-def sync(repo, retry_empty=False, do_archive=False):
+def sync(repo, retry_empty=False, do_archive=False, full=False):
     owner, name = repo["owner"], repo["name"]
     dest_owner = OWNERS[owner]
+    prior = None if full else unchanged_since_verified(repo)
+    if prior:
+        carried = {k: prior[k] for k in ("ref_count", "refs_sha256", "bundle", "source_pushed_at") if k in prior}
+        return observation(repo, dest_owner, prior["mode"], availability="available", verified=True,
+                           skipped="github pushed_at unchanged since last verified refs",
+                           refs_verified_at=prior.get("refs_verified_at", prior["observed_at"]), **carried)
     src = f"https://github.com/{owner}/{name}.git"
     dst = f"{BASE}/{dest_owner}/{name}.git"
     path = f"repos/{dest_owner}/{name}"
@@ -169,7 +208,7 @@ def sync(repo, retry_empty=False, do_archive=False):
             info["has_actions"] = False
         else:
             info = api("POST", "repos/migrate", {"clone_addr": src, "repo_name": name, "repo_owner": dest_owner,
-                                                 "private": True, "mirror": True, "mirror_interval": "8h", "lfs": True},
+                                                 "private": True, "mirror": True, "mirror_interval": "0", "lfs": True},
                        token_file="org-token" if dest_owner != "mirrors" else "write-token")
     if not info["private"]:
         raise ValueError("destination is not private")
@@ -177,6 +216,11 @@ def sync(repo, retry_empty=False, do_archive=False):
         mode = "pull-mirror"
         if info["original_url"].lower().removesuffix(".git") != src.lower().removesuffix(".git"):
             raise ValueError("unexpected mirror source")
+        if info.get("mirror_interval") not in ("0s", "0", ""):
+            # This script asks for a fetch when GitHub's refs move; a periodic
+            # fetch (and LFS re-check) on a thin uplink only duplicates that.
+            api("PATCH", path, {"mirror_interval": "0"},
+                token_file="org-token" if dest_owner != "mirrors" else "write-token")
     else:
         mode = "host-push"
         if info["description"] != marker:
@@ -184,15 +228,21 @@ def sync(repo, retry_empty=False, do_archive=False):
         cache = STATE / "git" / owner / (name + ".git") if owner != "tabenius" else STATE / "git" / (name + ".git")
         cache.parent.mkdir(parents=True, exist_ok=True)
         git("init", "--bare", "-q", str(cache))
+        listing = ("for-each-ref", "--format=%(objectname)%09%(refname)", "refs/heads", "refs/tags")
+        before_fetch = git(*listing, cwd=cache)
         git("fetch", "--prune", "--no-tags", src, "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*", cwd=cache)
-        if git("for-each-ref", "--count=1", cwd=cache).strip():
+        receipt = cache / "last-synced-refs"
+        fetched = git(*listing, cwd=cache)
+        settled = receipt.exists() and sorted(fetched.splitlines()) == sorted(before_fetch.splitlines()) \
+            == receipt.read_text().splitlines()
+        if fetched.strip():
             git("symbolic-ref", "HEAD", "refs/heads/" + repo["default_branch"], cwd=cache)
+        if fetched.strip() and not settled:  # LFS objects only arrive with new refs
             git("-c", "remote.github.url=" + src, "-c", "lfs.url=" + src + "/info/lfs", "lfs", "fetch", "--all", "github", cwd=cache)
             git("-c", "remote.forgejo.url=" + dst, "-c", "lfs.url=" + dst + "/info/lfs", "lfs", "push", "--all", "forgejo", cwd=cache)
         expected = refs(dst)
-        receipt = cache / "last-synced-refs"
         previous = receipt.read_text().splitlines() if receipt.exists() else []
-        wanted = sorted(git("for-each-ref", "--format=%(objectname)%09%(refname)", "refs/heads", "refs/tags", cwd=cache).splitlines())
+        wanted = sorted(fetched.splitlines())
         if expected != wanted:
             if expected != previous:
                 raise ValueError("destination changed independently; not overwriting")
@@ -210,12 +260,15 @@ def sync(repo, retry_empty=False, do_archive=False):
             api("PATCH", path, {"default_branch": repo["default_branch"]},
                 token_file="write-token" if dest_owner == "mirrors" else "org-token")
     have = refs(dst)
-    if refs(src) != have:
+    # A host-push cache was just fetched with --prune from the source, so it
+    # stands in for a second ls-remote of GitHub.
+    if (refs(src) if info["mirror"] else wanted) != have:
         if info.get("mirror"):
             api("POST", path + "/mirror-sync")  # ask the forge to catch up; verified on the next run
         raise ValueError("source and destination refs differ")
     fields = {"availability": "available", "verified": True, "ref_count": len(have),
-              "refs_sha256": hashlib.sha256("".join(line + "\n" for line in have).encode()).hexdigest()}
+              "refs_sha256": hashlib.sha256("".join(line + "\n" for line in have).encode()).hexdigest(),
+              "refs_verified_at": now(), "source_pushed_at": repo.get("pushed_at")}
     if do_archive and have:
         fields["bundle"] = archive(dest_owner, name, owner)
     return observation(repo, dest_owner, mode, **fields)
@@ -227,23 +280,26 @@ def main():
     parser.add_argument("--only", action="append", help="limit to these repository names")
     parser.add_argument("--retry-empty", action="store_true", help="ask the forge to fetch again for pull mirrors whose first fetch never completed")
     parser.add_argument("--archive", action="store_true", help="store a verified bundle of each mirror in RustFS")
+    parser.add_argument("--full", action="store_true", help="compare refs even when GitHub reports no push since the last verification")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
     owners = args.owner or list(OWNERS)
-    repos = []
+    repos, skip = [], excluded()
     for owner in owners:
         if owner not in OWNERS:
             sys.exit(f"mirror: no destination configured for {owner}")
         ensure_owner(OWNERS[owner])
-        repos += [r for r in sources(owner) if not args.only or r["name"] in args.only]
+        repos += [r for r in sources(owner) if (not args.only or r["name"] in args.only)
+                  and f"{r['owner']}/{r['name']}".lower() not in skip]
     failed = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        jobs = {pool.submit(sync, r, args.retry_empty, args.archive): r for r in repos}
+        jobs = {pool.submit(sync, r, args.retry_empty, args.archive, args.full): r for r in repos}
         for job in concurrent.futures.as_completed(jobs):
             repo = jobs[job]
             try:
                 doc = job.result()
-                print("verified", f"{repo['owner']}/{repo['name']}", "bundle" if "bundle" in doc else "", flush=True)
+                state = "unchanged" if "skipped" in doc else "verified"
+                print(state, f"{repo['owner']}/{repo['name']}", "bundle" if "bundle" in doc else "", flush=True)
             except Exception as error:
                 failed.append(repo["name"])
                 reason = f"{type(error).__name__}: {error}"[:500]

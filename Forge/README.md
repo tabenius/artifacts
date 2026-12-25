@@ -19,9 +19,14 @@ scripts/smoke.sh                 # proves every part, see "Verification"
 
 ## Repository mirrors and evidence bundles
 
-For a GitHub source, use Forgejo's **New migration** under the `mirrors`
-account. Select **mirror**, set the destination private, and set the refresh
-interval (8 hours on the fleet instance). GitHub remains authoritative.
+`mirror/mirror.py` mirrors every configured GitHub owner (user timer
+`github-forgejo-mirrors`, 00/08/16:30). GitHub remains authoritative. To spare
+a thin uplink it skips a repository whose GitHub `pushed_at` matches its last
+verified observation (`--full` compares every repository's refs), pull mirrors
+have no Forgejo fetch interval (the script requests a fetch when refs differ),
+and `~/.local/state/github-forgejo/exclude` lists large upstream forks that are
+never mirrored. Forgejo pins public resolvers (`dns:` in `compose.yaml`) because
+a resolver captured at container start goes stale when the host moves networks.
 
 RustFS serves the S3 API on host loopback (`RUSTFS_PORT`, default `9000`).
 `scripts/setup.sh` generates its credentials in `secrets/rustfs.env`;
