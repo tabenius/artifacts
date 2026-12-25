@@ -54,6 +54,8 @@ def ledger_rows(since):
                 if ts < since:
                     continue
                 url = parts[4]
+                if url.startswith("error:transaction-end-before-headers"):
+                    continue  # a bare TCP probe (apt-proxy-detect), not a request
                 host = url.split("/")[2] if "://" in url else url
                 yield {"ts": ts, "port": int(parts[2]), "method": parts[3], "host": host.rsplit(":", 1)[0] if host.endswith(":443") else host,
                        "status": parts[5], "up": int(parts[6]), "down": int(parts[7]), "ms": int(parts[8]), "result": parts[9]}
