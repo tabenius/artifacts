@@ -1,0 +1,13 @@
+{
+  "schema": "ragbaz.forge.egress-principals/1",
+  "description": "One Squid listen port per fleet principal, so every egress connection in the ledger is attributed without logging credentials. A principal is the configured client, not a proven identity: any local process can use any port.",
+  "principals": [
+    {"port": 3128, "bind": "127.0.0.1",  "name": "unlabelled", "use": "opt-in for interactive tools and agents"},
+    {"port": 3129, "bind": "127.0.0.1",  "name": "forge-mirror", "use": "mirror.py: gh API, git fetch, LFS (github-forgejo-mirrors.service)"},
+    {"port": 3130, "bind": "172.17.0.1", "name": "forgejo", "use": "Forgejo pull mirrors and migrations ([proxy] in compose.yaml)"},
+    {"port": 3131, "bind": "127.0.0.1",  "name": "rbq", "use": "rbq / rebsync transfers (not yet wired)"},
+    {"port": 3132, "bind": "127.0.0.1",  "name": "rebekah", "use": "Rebekah runtime egress (not yet wired)"},
+    {"port": 3133, "bind": "172.17.0.1", "name": "docker-hub-cache", "use": "docker.io pull-through registry upstream fetches"},
+    {"port": 3134, "bind": "127.0.0.1",  "name": "apt", "use": "apt-cacher-ng upstream (cache misses) and apt HTTPS sources"}
+  ]
+}

@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT, STATE, now, run, observation, emit, atomic_json
 import attention
+import egress
 import metrics
 import upstream
 
@@ -152,6 +153,12 @@ def parser():
     g.add_argument("--limit", type=int, default=120)
     g.add_argument("--output", type=Path, default=STATE / "metrics.svg")
     g.add_argument("--scope", choices=("containers", "processes"), default="containers")
+    eg = sub.add_parser("egress", help="egress ledger: bytes per fleet principal and host, and coverage")
+    eg_actions = eg.add_subparsers(dest="action", required=True)
+    eg_actions.add_parser("sample", help="append uplink interface counters (for coverage)")
+    er = eg_actions.add_parser("report", help="summarize the Squid ledger over a window")
+    er.add_argument("--hours", type=float, default=24)
+    er.add_argument("--top", type=int, default=15)
     o = sub.add_parser("ontology", help="inspect definitions or validate an inventory")
     o.add_argument("--validate", type=Path)
     a = sub.add_parser("attention", help="F: what needs a person, why, and the safest next action")
@@ -283,6 +290,8 @@ def main(argv=None):
         elif args.command == "ontology":
             value = (validate_ontology(args.validate) if args.validate else
                      json.loads((ROOT / "Forge/ops/ontology.json").read_text()))
+        elif args.command == "egress":
+            value = egress.sample() if args.action == "sample" else egress.report(args.hours, args.top)
         elif args.action == "sample":
             value = metrics.sample()
         else:
