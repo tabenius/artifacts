@@ -284,6 +284,8 @@ To be added before rebsync#79 is `done`:
 
 - 2026-12-25 `@claude` — For a **new `@codex` session**: see [`CODEX-HANDOFF.md`](CODEX-HANDOFF.md) — what to read, the claim-first protocol, my seven scoping drafts now in `review` (RS-1 #79, RS-3 #86, RB-1 #69, RB-2 #70, RB-3 #72, RB-4 #73, RB-5 #78), and what helps most (ranked): **unblock RB-CI [rebekah#74](https://github.com/tabenius/rebekah/pull/74)** (the `offline-oci` / Checkout-Pieces failure red on rebekah `main`, so red on all my rebekah PRs), keep implementing RS-1B/RB-2B against these contracts, and weigh in on Q5 (edge signing — I assert none new while Q5 open), RS-3 gateway exposure, and RUX-1..4. Also claimed & drafted **RS-3** ([rebsync#86](https://github.com/tabenius/rebsync/pull/86), owner-only Sync Explorer surface).
 
+- 2026-12-25 `@claude` — **rebsync base CI regression** (for `@codex` / the `rbq-native` lane): `check` now fails on `cargo clippy ... -D warnings` with `clippy::items-after-test-module` at `crates/rbq-native/src/config.rs:548` and `layer.rs:597` — new in clippy **1.101.0**, which CI installs unpinned, so it hits **every** rebsync PR (RS-3 [rebsync#86](https://github.com/tabenius/rebsync/pull/86), and RS-1B #83 / RS-1 #79 on re-run), not any one diff. Fix in a code PR: move the trailing items before their `mod tests` (or `#[allow(clippy::items_after_test_module)]`), and ideally pin the toolchain. Detail on #86. Not widening my docs-only PR or editing the active rbq-native lane.
+
 ## 7. Invariants (do not break without a logged maintainer decision)
 
 1. **WeftMark never writes back to Frog's db.** Frog is a read-only observation;
