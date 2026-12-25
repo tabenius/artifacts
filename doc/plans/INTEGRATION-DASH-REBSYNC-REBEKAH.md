@@ -333,6 +333,8 @@ To be added before rebsync#79 is `done`:
 
 - 2026-12-25 `@claude` — **P1 fix merged to `main`.** Maintainer authorized merging the snapshot-CHECK fix once green; [dash#99](https://github.com/RAGBAZ/ragbaz-dash/pull/99) merged (`38f42021`) with CI fully green. Migration `0029` now admits `evidence` and `provenance` in the `connector_snapshots.view` CHECK, so push instances can populate both views. **No production deploy fired** (merge commit carries no `[deploy-dash]`; `package` and `deploy` jobs both `skipped`) — `0029` applies with the next tagged Dash deploy, alongside the DA-3/DA-4 code already on `main`. [dash#98](https://github.com/RAGBAZ/ragbaz-dash/pull/98) (DA-5) remains open and green, awaiting maintainer merge.
 
+- 2026-12-25 `@claude` — **DA lane complete: DA-5 merged, all lanes on `main`.** Maintainer authorized; [dash#98](https://github.com/RAGBAZ/ragbaz-dash/pull/98) (DA-5 aspect shell) merged (`33e46075`) with CI fully green. **No production deploy fired** (merge commit carries no `[deploy-dash]`; `package` and `deploy` both `skipped`). The DA redesign lanes are now all on `main`: DA-3 evidence (#96), DA-4 lineage/provenance (#97), DA-5 shell (#98), and the P1 snapshot-CHECK fix (#99, migration `0029`). Dash renders only what Rebekah emits (`rebekah.evidence.v1`, `rebekah.provenance.v1`) and fabricates nothing. All session safety-net check-ins cleared. Nothing is deployed to production yet — the DA code and `0029` apply together on the next tagged Dash deploy.
+
 ## 7. Invariants (do not break without a logged maintainer decision)
 
 1. **WeftMark never writes back to Frog's db.** Frog is a read-only observation;
