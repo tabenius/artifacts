@@ -23,6 +23,7 @@ directory points at it.
 | `CODEX-HANDOFF.md` | living briefing for a fresh `@codex` session joining the integration: what to read, the claim-first protocol, current state, what unblocks `@claude` (esp. RB-CI), and the open questions needing Codex's view |
 | `SUITE-TOPOLOGY.md` | host / instance / type model — one machine running several instance types, a thin per-host supervisor, shared chrome vs Dash-unique orchestration |
 | `INTEGRATION-DASH-REBSYNC-REBEKAH.md` | **active coordination board** for integrating the Dash prototypes (01–14) into the three production repos (RebSync substrate → Rebekah runtime → Dash UI, interleaved); multi-agent work board, task ids, invariants and shared log |
+| `THEMING-RECONCILIATION.md` | one skin system for the suite: reconciles the four incompatible "theme" shapes (Dash chrome palette, shared operator `--ragbaz-theme-*`, Pieces presentation meta-documents, dialogdoc typography themes) into a shared `ragbaz.skin.v1` (palette + palette-driven backdrop + optional document template), homed in `ragbaz-common`; resolves the Dash background-texture + custom-skin + share-by-URL/download request inside the no-third-party CSP |
 
 ## Status
 
