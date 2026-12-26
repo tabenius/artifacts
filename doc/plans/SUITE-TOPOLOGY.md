@@ -68,6 +68,24 @@ flowchart LR
   SUP -. "optional, when online" .-> DASH["Cloud Dash<br/>aggregator / remote lens"]
 ```
 
+## Storage + sync: RBQ / RebSync substrate
+
+Online-only Pieces features (comments/threads, share & NDA state, review
+signals, presence — "messages coming and going") move onto the substrate so
+they work locally too:
+
+- **RBQ = local store of record.** Content-addressed repo per account/instance;
+  Pieces content already lives here (template instances today). Offline by
+  construction.
+- **RebSync = sync substrate.** Replicates RBQ between replicas — local↔local on
+  a host, local↔cloud when reachable. Transport, not a dependency.
+- **Pub/sub = a thin log/topic layer on RebSync.** Collaboration becomes
+  append-only event streams keyed per piece/room, not cloud API calls. Writers
+  append locally; subscribers tail; RebSync reconciles across replicas and
+  relays via cloud when online. No central broker — cloud is just another relay.
+- **Ordering/conflict** rides on RBQ's hash-chained entries (causal order, same
+  shape as the Ephor chain), with CRDT / last-writer per mutable field.
+
 ## One design system, two surfaces
 
 ```mermaid
@@ -107,6 +125,10 @@ picker and the cross-host / cross-type roll-up.
   reads from the host supervisor directly and must fully operate a host while
   it is offline from the cloud. Cloud Dash is an aggregator / remote lens, never
   a dependency for local operation.
+- **D3 (2026-12-26, @tabenius):** RBQ / RebSync is the underlying storage and
+  synchronization substrate. Online-only Pieces features (incl. messaging /
+  pub-sub) re-express as RBQ documents + RebSync-replicated event logs, so they
+  work locally and sync when online.
 
 ## Open questions
 
