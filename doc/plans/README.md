@@ -23,6 +23,7 @@ directory points at it.
 | `CODEX-HANDOFF.md` | living briefing for a fresh `@codex` session joining the integration: what to read, the claim-first protocol, current state, what unblocks `@claude` (esp. RB-CI), and the open questions needing Codex's view |
 | `SUITE-TOPOLOGY.md` | host / instance / type model — one machine running several instance types, a thin per-host supervisor, shared chrome vs Dash-unique orchestration |
 | `INTEGRATION-DASH-REBSYNC-REBEKAH.md` | **active coordination board** for integrating the Dash prototypes (01–14) into the three production repos (RebSync substrate → Rebekah runtime → Dash UI, interleaved); multi-agent work board, task ids, invariants and shared log |
+| `FLEET-CONTAINMENT-ASPECTS.md` | the remaining shell aspects (fleet "who is working now"; containment "the cordon console", observe-only) — the emission each still needs: a new `rebekah.fleet.v1` roster and the scoped RB-4 containment feed, with prototype fields that have no truthful source dropped |
 
 ## Status
 
