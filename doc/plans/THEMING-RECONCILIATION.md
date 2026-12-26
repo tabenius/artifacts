@@ -216,7 +216,37 @@ user's immediate request strictly needs; B–D remove the remaining duplication.
 
 ## Decisions
 
-_None yet — awaiting maintainer review._
+Maintainer decisions, most recent first. Decision IDs are stable; open questions
+they resolve are noted. Unlisted questions (TH-1, TH-2, TH-3, TH-4) remain open —
+TH-A/B shipped the *proposed* backdrop set, palette-key set and a distinct
+`explorer`, but shipping is not ratification; the maintainer may still revisit
+them.
+
+- **D2 — 2026-12-26 (resolves part of TH-C).** The Pieces reading-copy preview
+  shares the operator's skin **only when opted in**: a "Match my skin" toggle by
+  the preview, default **off**, so each reading copy keeps its own designed
+  palette (heartfulness's cream, the aether plates) until asked to unify.
+  Rationale: the reading-copy templates are themselves authored looks; a quiet,
+  reversible, per-viewer opt-in shares a skin without erasing them. The other
+  TH-C items (a skin declaring a preferred `document`/template; joining skin
+  export to `ragbaz.*-export`) stay open. Discussion: this session.
+- **D1 — 2026-12-26 (resolves TH-5).** Ship **TH-A Dash-only first, then
+  reconcile upward**. Rationale: answer the user's texture/skin request at once;
+  TH-B homed the shape in `ragbaz-common` immediately after, so Dash's local
+  copy was short-lived. Discussion: this session.
+
+### Implementation (accepted design → code)
+
+- **TH-A** — Dash skin shape, textures, custom skins, URL/file sharing:
+  `RAGBAZ/ragbaz-dash#115` (merged, deployed).
+- **TH-B** — `ragbaz.skin.v1` homed in `ragbaz-common` and vendored into Dash:
+  `tabenius/ragbaz-common#68` + `RAGBAZ/ragbaz-dash#117` (both merged; Dash
+  deployed).
+- **TH-C** — Pieces reading-copy preview shares the operator skin (opt-in, D2):
+  `RAGBAZ/ragbaz-dash#118` (open).
+
+Verification lives with each PR; shipping does not by itself close an open
+question above.
 
 ## Links
 
