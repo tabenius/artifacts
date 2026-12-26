@@ -79,8 +79,13 @@ picker and the cross-host / cross-type roll-up.
 3. Host supervisor contract (RebSync/Rebekah): fan-in of instance projections
    over one credential.
 
+## Decisions
+
+- **D1 (2026-12-26, @tabenius):** one thin host supervisor per machine,
+  multiplexing every instance on it. Resolves Q1. Q2 (credential model) leans
+  one-per-host as a consequence, pending confirmation.
+
 ## Open questions
 
-- **Q1** Supervisor granularity: one-per-host (recommended) vs per-instance?
-- **Q2** Credential model: one sealed credential per host, or still per instance?
+- **Q2** Credential model: one sealed credential per host (implied by D1), or still per instance?
 - **Q3** Gatekeeper commands: which (if any) control actions, vs observe-only like DetCordon?
