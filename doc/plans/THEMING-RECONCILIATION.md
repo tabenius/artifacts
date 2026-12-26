@@ -253,10 +253,14 @@ them.
   `tabenius/ragbaz-common#68` + `RAGBAZ/ragbaz-dash#117` (both merged; Dash
   deployed).
 - **TH-C** — Pieces reading-copy preview shares the operator skin (opt-in, D2):
-  `RAGBAZ/ragbaz-dash#118` (merged; Dash deployed). Still open: a skin declaring
-  a preferred `document`/template, and joining skin export to `ragbaz.*-export`.
+  `RAGBAZ/ragbaz-dash#118` (merged; Dash deployed). Follow-ups, both now done:
+  skin file export joins the `ragbaz.*-export` family as `ragbaz.skin-export/v1`
+  (`RAGBAZ/ragbaz-dash#124`, merged + deployed); and a skin may declare a
+  preferred Pieces presentation — `ragbaz.skin.v1` gained an optional `document`
+  (`tabenius/ragbaz-common#69`, merged) that the skin editor sets and a new
+  Pieces fragment defaults to (`RAGBAZ/ragbaz-dash#125`, open).
 - **TH-D** — dialogdoc consumes the shared catalogue (adapter + re-export +
-  `--skin`, D3): `RAGBAZ/ragbaz-dash#120` (open).
+  `--skin`, D3): `RAGBAZ/ragbaz-dash#120` (merged; Dash deployed).
 
 Verification lives with each PR; shipping does not by itself close an open
 question above.
