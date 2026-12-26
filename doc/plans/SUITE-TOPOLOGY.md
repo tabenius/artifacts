@@ -49,6 +49,25 @@ Outbound-only (Dash never dials in) · through-the-instance decisions · sealed
 tokens · **DetCordon observe-only** (no control commands) · UTC · everything
 audited. Generalize *around* these.
 
+## Local-first — the host works offline
+
+The host supervisor is the **local authority**: it already holds every
+instance's projections. So the local console (same chrome) reads from the
+supervisor **directly** and runs with no cloud dependency. Cloud Dash is an
+aggregator / remote lens — cross-host roll-up and access from elsewhere —
+never a prerequisite for operating the machine in front of you.
+
+- Machine offline from cloud → lose cross-host roll-up + remote access only;
+  that host's full control-room still works locally.
+- HITL decisions go through the instance (invariant 18), with no cloud hop locally.
+
+```mermaid
+flowchart LR
+  OP["Operator at the machine"] --> LC["Local console<br/>same chrome · served by the supervisor"]
+  LC --> SUP["Host supervisor<br/>(local authority)"]
+  SUP -. "optional, when online" .-> DASH["Cloud Dash<br/>aggregator / remote lens"]
+```
+
 ## One design system, two surfaces
 
 ```mermaid
@@ -84,6 +103,10 @@ picker and the cross-host / cross-type roll-up.
 - **D1 (2026-12-26, @tabenius):** one thin host supervisor per machine,
   multiplexing every instance on it. Resolves Q1. Q2 (credential model) leans
   one-per-host as a consequence, pending confirmation.
+- **D2 (2026-12-26, @tabenius):** local-first. The local console (same chrome)
+  reads from the host supervisor directly and must fully operate a host while
+  it is offline from the cloud. Cloud Dash is an aggregator / remote lens, never
+  a dependency for local operation.
 
 ## Open questions
 
