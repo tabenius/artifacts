@@ -39,6 +39,48 @@ HTTPS rows reveal host and size only; plain-HTTP rows (apt) carry full URLs.
   and reconsider the `deb.debian.org sid` source (it doubles index cost).
 - An unchanged mirror pass costs about 20 KB (three GitHub API pages).
 
+## Findings, 2026-12-26 (12 hours, ledger plus kernel view)
+
+Uplink 842 MiB down and 373 MiB up; the ledger saw 47 % of downloads.
+
+| Flow | Bytes | Cause and status |
+|---|---|---|
+| Rebekah → Dash (`rbq dash connector push`) | 156 MiB up, 1 308 connections | Two instances; one pushed the whole ~168 KB envelope every 11–13 s because `runtime_snapshot`'s `age_seconds` changed the change digest every round. Fixed in rebekah#85. |
+| apt | 387 MiB down | One-off Spotify install (171 MiB) and cold index downloads; now cached, Contents and translations off (306 kB per update since). |
+| Chrome | 88 MiB down | Browser; not a fleet flow. |
+| `tokio-rt-worker` → Cloudflare | 75 MiB down | A Rust client with its own resolver, gone before it could be named; needs cgroup attribution (below). |
+| Claude API | 21 MiB down, 16 MiB up | Agent sessions. |
+| cargo, git, gh | 15, 14, 6 MiB down | Builds and reconciliation work. |
+
+pasta (rootless-container networking) relays each container connection, so
+the kernel view counted container traffic twice until Minotaur 6206fac.
+
+## Payload consolidation and protocol plan
+
+Ordered by expected savings on this host.
+
+1. **Stable change digest** (rebekah#85, done): the Dash push happens on real
+   change or the 300 s heartbeat, not every poll. Worst case about 48 MB/day
+   instead of about 300 MB/day.
+2. **Compressed push bodies**: the Dash worker accepts
+   `Content-Encoding: gzip` (DecompressionStream with the decompressed size
+   capped at `MAX_PUSH_BYTES`, so a small bomb cannot expand past it), and
+   both the gateway's direct path and `rbq dash connector push` send gzip.
+   JSON envelopes typically shrink 5–10×.
+3. **Per-view deltas**: the envelope carries one digest per view and only the
+   views whose digest changed, plus the digest set it builds on; Dash merges
+   per view and answers 409 when its base differs, which triggers a full push.
+4. **One connector session instead of one process per call**: every poll
+   currently spawns `rbq` and opens a new TLS connection (about 4 KB down per
+   call, 1 300 per 12 h). A long-lived connector (or HTTP keep-alive on the
+   direct path) removes the per-call handshake.
+5. **Idle poll interval from Dash**: Dash already returns `poll_interval`;
+   idle instances can poll every 60–120 s and Dash shortens it while an
+   operator is watching or a command is queued.
+6. **Name every byte**: record the cgroup (systemd unit or container) at
+   connection close, using bpftrace's `cgroup_path` alongside tcplife, so
+   clients with their own resolvers (Rust, Go) are attributed.
+
 ## Next phases
 
 1. **Coverage by cgroup.** nftables counters keyed by `socket cgroupv2` for each
