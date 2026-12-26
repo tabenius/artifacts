@@ -222,6 +222,16 @@ TH-A/B shipped the *proposed* backdrop set, palette-key set and a distinct
 `explorer`, but shipping is not ratification; the maintainer may still revisit
 them.
 
+- **D3 — 2026-12-26 (reshapes TH-D).** dialogdoc becomes a **consumer** of the
+  shared catalogue, not a replacement for it. The plan's original "retire the
+  local copy" assumed the catalogue would carry dialogdoc's 9-var shape; the
+  shipped shape is the 6-key core with three built-ins, so retiring would delete
+  dialogdoc's eight authored reading themes. Instead: keep those themes; add an
+  adapter that renders any `ragbaz.skin.v1` skin as a dialogdoc theme; re-export
+  the shared built-ins through it; and accept a shared skin (`--skin`
+  file/`#skin=`) so a typeset dialogue can wear the dashboard's skin. Rationale:
+  reconcile toward one model without destroying authored presentation content.
+  Discussion: this session.
 - **D2 — 2026-12-26 (resolves part of TH-C).** The Pieces reading-copy preview
   shares the operator's skin **only when opted in**: a "Match my skin" toggle by
   the preview, default **off**, so each reading copy keeps its own designed
@@ -243,7 +253,10 @@ them.
   `tabenius/ragbaz-common#68` + `RAGBAZ/ragbaz-dash#117` (both merged; Dash
   deployed).
 - **TH-C** — Pieces reading-copy preview shares the operator skin (opt-in, D2):
-  `RAGBAZ/ragbaz-dash#118` (open).
+  `RAGBAZ/ragbaz-dash#118` (merged; Dash deployed). Still open: a skin declaring
+  a preferred `document`/template, and joining skin export to `ragbaz.*-export`.
+- **TH-D** — dialogdoc consumes the shared catalogue (adapter + re-export +
+  `--skin`, D3): `RAGBAZ/ragbaz-dash#120` (open).
 
 Verification lives with each PR; shipping does not by itself close an open
 question above.
