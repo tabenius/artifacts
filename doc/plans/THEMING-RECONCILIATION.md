@@ -299,7 +299,7 @@ one accepted design, TH-3 (D6), has implementation still pending.
 - **TH-D** — dialogdoc consumes the shared catalogue (adapter + re-export +
   `--skin`, D3): `RAGBAZ/ragbaz-dash#120` (merged; Dash deployed).
 - **TH-3 / D6** — explorer's six core colours sourced once from the shared
-  built-in (Scope A, drift guard): `tabenius/ragbaz-common#70` (open). No
+  built-in (Scope A, drift guard): `tabenius/ragbaz-common#70` (merged). No
   emitted CSS change, so no consumer re-pin or Dash deploy follows.
 
 Verification lives with each PR; shipping does not by itself close an open
