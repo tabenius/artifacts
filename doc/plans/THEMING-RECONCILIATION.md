@@ -199,29 +199,57 @@ user's immediate request strictly needs; B–D remove the remaining duplication.
 ## Open questions
 
 - **TH-1.** Backdrop set membership: which patterns ship (proposed `none/grid/
-  dots/weave/topo/mesh`)? Maintainer's call on the catalogue.
+  dots/weave/topo/mesh`)? Maintainer's call on the catalogue. — **Resolved**
+  (D4, 2026-12-27): ratify the shipped six.
 - **TH-2.** Should the shared `palette` key set be exactly system 4's
   (`bg/fg/muted/accent/rule/user/code/codefg/sel`) widened with
   `surface/edge`, or a smaller core with per-consumer extensions? Affects how
-  much each adapter maps.
+  much each adapter maps. — **Resolved** (D5, 2026-12-27): keep the shipped
+  6-key core with per-consumer adapters.
 - **TH-3.** Does `explorer` stay a distinct built-in, or become "dark +
   amber accent + topo backdrop" expressed purely in the shared model (letting
-  `--ragbaz-theme-*` derive from `palette`)?
+  `--ragbaz-theme-*` derive from `palette`)? — **Resolved** (D6, 2026-12-27):
+  derive it from the shared model; implementation pending.
 - **TH-4.** Custom-skin sharing: is a `#skin=` URL + `.skin.json` sufficient, or
   does the maintainer want a catalogue (account-stored, cross-device) later?
   (The latter would be the first account-state theming — out of scope for TH-A.)
+  — **Resolved** (D7, 2026-12-27): keep the URL + file; no account catalogue now.
 - **TH-5.** Phase ordering: ship TH-A Dash-only now and reconcile upward (B–D)
   after, or hold TH-A until the `ragbaz-common` schema (TH-B) is agreed so Dash
-  never carries a soon-replaced local shape?
+  never carries a soon-replaced local shape? — **Resolved** (D1, 2026-12-26).
 
 ## Decisions
 
 Maintainer decisions, most recent first. Decision IDs are stable; open questions
-they resolve are noted. Unlisted questions (TH-1, TH-2, TH-3, TH-4) remain open —
-TH-A/B shipped the *proposed* backdrop set, palette-key set and a distinct
-`explorer`, but shipping is not ratification; the maintainer may still revisit
-them.
+they resolve are noted. All five open questions (TH-1..TH-5) are now resolved;
+one accepted design, TH-3 (D6), has implementation still pending.
 
+- **D7 — 2026-12-27 (resolves TH-4).** Custom-skin sharing stays the shipped
+  `#skin=` URL + `.skin.json` file (now wrapped as `ragbaz.skin-export/v1`);
+  **no account-stored catalogue for now**. Rationale: per-browser sharing meets
+  the need without introducing the suite's first account-state theming (new
+  schema, auth, audit); revisit if cross-device demand appears, as a separate
+  design. Discussion: this session.
+- **D6 — 2026-12-27 (resolves TH-3; implementation pending).** `explorer`
+  becomes **"dark base + amber accent + topo backdrop" derived from the shared
+  model**, rather than a hand-kept distinct built-in. Rationale: one fewer
+  special case; its look is already expressible as palette + backdrop, so the
+  shared model should carry it. It ships today as a distinct built-in; a
+  follow-up should express it as a derivation while preserving the current
+  palette and `topo` signature (a pure refactor — no visible change). Discussion:
+  this session.
+- **D5 — 2026-12-27 (resolves TH-2).** Keep the shipped **6-key core**
+  (`bg/surface/fg/muted/accent/edge`) with **per-consumer adapters**, not a
+  widened shared set. Rationale: the small core stays legible and stable; each
+  consumer already owns its extra vars (dialogdoc's 9-var adapter, Pieces' CSS
+  custom properties), so widening the contract would add coupling for little
+  gain. Discussion: this session.
+- **D4 — 2026-12-27 (resolves TH-1).** Ratify the shipped backdrop set:
+  `none/grid/dots/weave/topo/mesh`. Rationale: the proposed six cover the range
+  (flat to textured) and are all palette-tinted CSS/`data:` SVG within the
+  strict CSP; no gap or redundancy argues for changing the catalogue. Changing
+  ids later would be a schema-touching change across consumers. Discussion: this
+  session.
 - **D3 — 2026-12-26 (reshapes TH-D).** dialogdoc becomes a **consumer** of the
   shared catalogue, not a replacement for it. The plan's original "retire the
   local copy" assumed the catalogue would carry dialogdoc's 9-var shape; the
