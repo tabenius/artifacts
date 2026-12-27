@@ -28,10 +28,10 @@ core.
 
 ### Terminology
 
-Per `SHARED-SHELL.md`: the chrome is the **aspect shell**; the **shared shell**
-is "one chrome, two surfaces"; Dash is the **cloud surface**; the offline-first
-console in Rebekah is the **local console** (`surface: 'local'`). "Rebekah" below
-means that local console / its repo.
+Per `SHARED-SHELL.md`: the shared web GUI common to Dash and Rebekah is named
+**Cord**; the chrome itself is the **aspect shell**; Dash is Cord's **cloud
+surface**; the offline-first console in Rebekah is Cord's **local console**
+(`surface: 'local'`). "Rebekah" below means that local console / its repo.
 
 ## Non-goals
 
