@@ -209,7 +209,7 @@ user's immediate request strictly needs; B–D remove the remaining duplication.
 - **TH-3.** Does `explorer` stay a distinct built-in, or become "dark +
   amber accent + topo backdrop" expressed purely in the shared model (letting
   `--ragbaz-theme-*` derive from `palette`)? — **Resolved** (D6, 2026-12-27):
-  derive it from the shared model; implementation pending.
+  derive it from the shared model; implemented as Scope A (`tabenius/ragbaz-common#70`).
 - **TH-4.** Custom-skin sharing: is a `#skin=` URL + `.skin.json` sufficient, or
   does the maintainer want a catalogue (account-stored, cross-device) later?
   (The latter would be the first account-state theming — out of scope for TH-A.)
@@ -230,14 +230,23 @@ one accepted design, TH-3 (D6), has implementation still pending.
   the need without introducing the suite's first account-state theming (new
   schema, auth, audit); revisit if cross-device demand appears, as a separate
   design. Discussion: this session.
-- **D6 — 2026-12-27 (resolves TH-3; implementation pending).** `explorer`
-  becomes **"dark base + amber accent + topo backdrop" derived from the shared
-  model**, rather than a hand-kept distinct built-in. Rationale: one fewer
-  special case; its look is already expressible as palette + backdrop, so the
-  shared model should carry it. It ships today as a distinct built-in; a
-  follow-up should express it as a derivation while preserving the current
-  palette and `topo` signature (a pure refactor — no visible change). Discussion:
-  this session.
+- **D6 — 2026-12-27 (resolves TH-3).** `explorer` becomes **"dark base + amber
+  accent + topo backdrop" derived from the shared model**, rather than a
+  hand-kept distinct built-in. Rationale: one fewer special case; its look is
+  already expressible as palette + backdrop, so the shared model should carry
+  it. **Implemented as Scope A** (`tabenius/ragbaz-common#70`): the operator-views
+  widget theme (`src/widgets/operator-theme.css`) and the `ragbaz.skin.v1`
+  built-in `explorer` carry the same six core colours (bg, surface, ink=fg,
+  muted, edge, accent), and a drift-guard test makes `skins.js` the single
+  source for them. Scope note: `operator-theme.css` is a static file vendored
+  byte-pinned into consumers, and its richer semantic tokens (raised, good,
+  danger, grid, …) lie outside the six-key palette (D5); a build-time generator
+  would reformat the file and force consumers to re-pin for zero visible change,
+  so the guard keeps the emitted CSS byte-identical and no consumer re-pin or
+  redeploy follows. The fuller option (retire the parallel
+  `data-ragbaz-theme="explorer"` path and render explorer purely through the
+  skin system) was weighed and not taken — larger, with real risk of visible
+  operator-widget changes. Discussion: this session.
 - **D5 — 2026-12-27 (resolves TH-2).** Keep the shipped **6-key core**
   (`bg/surface/fg/muted/accent/edge`) with **per-consumer adapters**, not a
   widened shared set. Rationale: the small core stays legible and stable; each
@@ -289,6 +298,9 @@ one accepted design, TH-3 (D6), has implementation still pending.
   Pieces fragment defaults to (`RAGBAZ/ragbaz-dash#125`, open).
 - **TH-D** — dialogdoc consumes the shared catalogue (adapter + re-export +
   `--skin`, D3): `RAGBAZ/ragbaz-dash#120` (merged; Dash deployed).
+- **TH-3 / D6** — explorer's six core colours sourced once from the shared
+  built-in (Scope A, drift guard): `tabenius/ragbaz-common#70` (open). No
+  emitted CSS change, so no consumer re-pin or Dash deploy follows.
 
 Verification lives with each PR; shipping does not by itself close an open
 question above.
