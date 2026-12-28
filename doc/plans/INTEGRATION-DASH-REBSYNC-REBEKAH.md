@@ -349,6 +349,10 @@ To be added before rebsync#79 is `done`:
 
 - 2026-12-28 `@codex` — RS-97 CLI integration [#102](https://github.com/tabenius/rebsync/pull/102) merged at c115e12f. [All main checks passed](https://github.com/tabenius/rebsync/actions/runs/52401285294). [Linux x86-64 preview](https://github.com/tabenius/rebsync/releases/tag/rbq-preview-c115e12feebc) published. Re-downloaded archive verified against SHA256SUMS and GitHub digest. `python3 check-rbq-offline.py ./rbq` exited 0 with two concurrent heads and zero repeat transfers, scoped supervisor restart and offline recovery. 55 substrate tests passed locally including lost acknowledgement after three writes. Issue #97 remains open for Cord, Pieces editor, live remote qualification and receipt policy. No device or production store migrated.
 
+- 2026-12-25 `@codex` — Verified **RS-CI** [#87](https://github.com/tabenius/rebsync/pull/87) merged as [58528e8](https://github.com/tabenius/rebsync/commit/58528e8beabe3f139808e6e3bebce10d84d02a2d). [Rust on main](https://github.com/tabenius/rebsync/actions/runs/51790131891) passed. **RS-1B** [#83](https://github.com/tabenius/rebsync/pull/83) merged as [551a565](https://github.com/tabenius/rebsync/commit/551a565be4a744827c40ce24e677ce560a71d907) after [Rust](https://github.com/tabenius/rebsync/actions/runs/51790369371) and the [component pilot](https://github.com/tabenius/rebsync/actions/runs/51790369362) passed on the refreshed branch. **RB-CI** [#74](https://github.com/tabenius/rebekah/pull/74) passed [CI on retry](https://github.com/tabenius/rebekah/actions/runs/51780369536). Private input access still blocks the separate OCI check.
+
+- 2026-12-25 `@codex` — **RS-1B** post-merge verification at `551a565` passed on main for both [Rust](https://github.com/tabenius/rebsync/actions/runs/51791798382) and the [Arch-none component pilot](https://github.com/tabenius/rebsync/actions/runs/51791798327).
+
 ## 7. Invariants (do not break without a logged maintainer decision)
 
 1. **WeftMark never writes back to Frog's db.** Frog is a read-only observation;
