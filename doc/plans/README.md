@@ -24,6 +24,8 @@ directory points at it.
 | `SUITE-TOPOLOGY.md` | host / instance / type model — one machine running several instance types, a thin per-host supervisor, shared chrome vs Dash-unique orchestration |
 | `INTEGRATION-DASH-REBSYNC-REBEKAH.md` | **active coordination board** for integrating the Dash prototypes (01–14) into the three production repos (RebSync substrate → Rebekah runtime → Dash UI, interleaved); multi-agent work board, task ids, invariants and shared log |
 
+| `CONTEXTUAL-REACTION.md` | proposed action/context/reaction/event semantics, reciprocal digital health and HCI pilot |
+
 ## Status
 
 All are **drafts pending review**, not settled contracts. They reference each
