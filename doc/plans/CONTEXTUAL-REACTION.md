@@ -81,6 +81,8 @@ One fixture corpus, same meaning via keyboard arrows/hjkl, simulated agent invoc
 
 Proposed host budget tests: report measured RSS, latency percentiles, input/response bytes, queue cap, CPU/time budget, cancellation and offline replay; thresholds are decision variables, not existing performance. Host inventory is not runtime measurement. No physical input actuator experiments in this pilot.
 
+Companion review branches (proposal-only): [futures #16](https://github.com/tabenius/ragbaz-futures/pull/16), [common #74](https://github.com/tabenius/ragbaz-common/pull/74), [machines #2](https://github.com/RAGBAZ/ragbaz-machines/pull/2). No implementation claims or task ownership transfer.
+
 ## 7. Open decisions
 
 - CR-Q1: pure reducer + separately authorized effect? Recommended yes; simpler replay, additional adapter work.
