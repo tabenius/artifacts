@@ -24,10 +24,10 @@ jobs:
     env:
       TZ: UTC
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - name: Set output directories
@@ -74,7 +74,7 @@ jobs:
           ARTIFACT_OUTPUT="$RUNNER_TEMP/rebuilt-releases" BUILDER_OUTPUT="$RUNNER_TEMP/rebuilt-web" npm run build --prefix artifact-builder
           cmp "$ARTIFACT_OUTPUT/builder.zip" "$RUNNER_TEMP/rebuilt-releases/builder.zip"
       - name: Checkout pinned WeftMark for independent evidence capture
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.server_url == 'https://github.com' && 'tabenius/weftmark' || 'mirrors/WeftMark' }}
           ref: ec65e611e645dfedbcc0bcc16a29b9ea24d78c74
@@ -83,7 +83,7 @@ jobs:
           # A local job's token is scoped to this repository; read the fleet's
           # private mirror with the read-only token the runner injects.
           token: ${{ github.server_url == 'https://github.com' && github.token || env.RAGBAZ_FORGE_READ_TOKEN }}
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install pinned WeftMark and capture command-bound evidence
         run: |
           set -eu
@@ -109,7 +109,7 @@ jobs:
           ragbaz-ci-oci "$ARTIFACT_OUTPUT" "${{ github.repository }}:${{ github.run_id }}-${{ github.job }}" > "$RUNNER_TEMP/oci.txt"
           cp "$RUNNER_TEMP/oci.txt" "$ARTIFACT_OUTPUT/oci.txt"
           ragbaz-ci-outputs "$ARTIFACT_OUTPUT"
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && github.server_url == 'https://github.com'
         with:
           retention-days: 7
