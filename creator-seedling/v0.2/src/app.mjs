@@ -1,4 +1,5 @@
 import {createWorkspace,validateWorkspace,layoutRects,assertTiling,migrateLegacy,sourceDocument,LAYOUTS} from './contracts.mjs';
+import {parseStandardMidi,polyphonyDocument,flattenedPolyphonicNotes} from './midi-import.mjs';
 const $=s=>document.querySelector(s),storeKey='ragbaz.creator.workspace.v2';
 let workspace;try{workspace=migrateLegacy(JSON.parse(localStorage.getItem(storeKey)||'null'));}catch{workspace=createWorkspace()}
 const geometry=()=>workspace.geometry,docs=()=>workspace.documents.documents;
@@ -16,7 +17,15 @@ const LAYER_NAMES={content:'Content',teaching:'Teaching',source:'Source',annotat
 function content(p){const d=doc(p.documentId);if(!d)return '<div class="error">Missing document</div>';switch(p.kind){
 case 'lesson':return `<div class="rendered" data-preview="${text(d.id)}">${markup(d.content)}</div>`;
 case 'source':return `<p class="tiny">One document identity, multiple projections. Edits immediately update lesson previews.</p><textarea data-editor="${text(d.id)}" aria-label="Markdoc source">${text(d.content)}</textarea><button data-bold="${text(d.id)}">Bold selection</button>`;
-case 'notation':{const {midi,bpm}=noteData();return `<h2>Original piano miniature</h2><p class="tiny">16-step pedagogical composition; NOT a transcription of Flyktsoda.</p><div class="score">${midi.map((n,i)=>`<button class="step" data-step="${i}" data-midi="${n}">${names(n)} · ${i+1}</button>`).join('')}</div><button data-action="play">▶ Play</button> <button data-action="stop">■ Stop</button><label> BPM <input data-bpm type="number" min="30" max="200" value="${bpm}"></label><svg class="pianoroll" viewBox="0 0 640 120" role="img" aria-label="Original piano roll with sixteen note events">${Array.from({length:6},(_,k)=>`<path d="M0 ${10+k*20} H640" stroke="var(--edge)"/>`).join('')}${midi.map((n,i)=>`<rect x="${i*640/midi.length+2}" y="${100-(n-55)*5}" width="${640/midi.length-4}" height="9" rx="2" fill="var(--accent)"/>`).join('')}</svg>`}
+case 'notation':{let imported;try{imported=JSON.parse(d.content)}catch{}if(imported?.schema==='ragbaz.polyphony/v1'){
+const notes=flattenedPolyphonicNotes(imported);
+const limits={low:Math.min(...notes.map(n=>n.pitch),60),high:Math.max(...notes.map(n=>n.pitch),72)};
+const maxTick=Math.max(1,...imported.tracks.map(t=>t.endTick));
+const roll=notes.slice(0,2000).map(n=>`<rect x="${Math.max(0,Math.min(600,n.startTick/maxTick*600))}" y="${(limits.high-n.pitch)*8+4}" width="${Math.max(1,n.durationTicks/maxTick*600)}" height="7" fill="var(--accent)"><title>Track ${n.track+1}, channel ${n.channel+1}, MIDI ${n.pitch}, velocity ${n.velocity}</title></rect>`).join('');
+const h=Math.max(40,Math.min(300,(limits.high-limits.low+1)*8+8));
+return `<h2>Imported polyphonic MIDI</h2><p class="tiny">${imported.summary.notes} notes in ${imported.summary.tracks} tracks · PPQ ${imported.source.ppq} · ${imported.tempo.length} tempo event(s)</p><svg class="pianoroll" viewBox="0 0 600 ${h}" role="img" aria-label="Imported notes overlap on a multi-voice piano roll">${roll}</svg><p class="tiny">Read-only polyphonic projection; original tick timing and controllers are retained in the document. Audio playback and editable voice assignment are subsequent features.</p>${imported.warnings.length?`<p class="warn">${imported.warnings.length} MIDI import warning(s); see document source</p>`:''}`;
+}
+const {midi,bpm}=noteData();return `<h2>Original piano miniature</h2><p class="tiny">16-step pedagogical composition; NOT a transcription of Flyktsoda.</p><div class="score">${midi.map((n,i)=>`<button class="step" data-step="${i}" data-midi="${n}">${names(n)} · ${i+1}</button>`).join('')}</div><button data-action="play">▶ Play</button> <button data-action="stop">■ Stop</button><label> BPM <input data-bpm type="number" min="30" max="200" value="${bpm}"></label><svg class="pianoroll" viewBox="0 0 640 120" role="img" aria-label="Original piano roll with sixteen note events">${Array.from({length:6},(_,k)=>`<path d="M0 ${10+k*20} H640" stroke="var(--edge)"/>`).join('')}${midi.map((n,i)=>`<rect x="${i*640/midi.length+2}" y="${100-(n-55)*5}" width="${640/midi.length-4}" height="9" rx="2" fill="var(--accent)"/>`).join('')}</svg>`}
 case 'diagnostics':{const rects=layoutRects(geometry());let tiling='Valid';try{assertTiling(rects)}catch(e){tiling=e.message}return `<h2>Diagnostics</h2><p class="success">✓ Independent contracts validated</p><p class="success">✓ Pane tiling: ${text(tiling)}</p><p class="warn">⚠ Proposed fleet integration is not operational</p><p class="warn">⚠ No licensed song material supplied</p><div class="mini-grid"><span>Visible</span><strong>${rects.length}</strong><span>Pane count</span><strong>${geometry().panes.length}</strong><span>Document identities</span><strong>${docs().length}</strong><span>Layout</span><strong>${geometry().layout}</strong></div>`}
 case 'annotations':{let a=[];try{a=JSON.parse(d.content)}catch{}return `<h2>Editorial annotations</h2>${a.map(n=>`<div class="note">${text(n)}</div>`).join('')}<textarea data-annotation aria-label="New annotation" placeholder="Add annotation..." style="min-height:70px"></textarea><button data-action="add-note">Add annotation</button>`}
 case 'seed':return `<h2>Seedling / portable projection</h2><p class="tiny">RBQ: receipts · Nostoi: lineage · Sylvae: environment · Mneme: selective memory · Hypomnema: evacuation.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${text(JSON.stringify({document_id:d.id,provenance:d.provenance,kind:d.kind,workspace_schema:workspace.schema},null,2))}</pre><p class="warn">Proposed adapters only: nothing is synchronized or signed.</p>`
@@ -45,6 +54,41 @@ $('#layout').addEventListener('change',e=>change(()=>geometry().layout=e.target.
 function resize(n){n=Math.min(12,Math.max(1,n||1));change(()=>{const panes=geometry().panes;while(panes.length<n){const id=`pane-${panes.length+1}`;panes.push({id,kind:'lesson',visible:true,documentId:'doc:lesson'});workspace.layers.panes[id]={overlap:false,order:['content','teaching','source','annotations','evidence'],enabled:{content:true,teaching:false,source:false,annotations:false,evidence:false}}}if(panes.length>n){for(const p of panes.splice(n))delete workspace.layers.panes[p.id];if(!panes.some(p=>p.id===geometry().focusId))geometry().focusId=panes[0].id}})}
 $('#export').onclick=()=>{const blob=new Blob([JSON.stringify(workspace,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ragbaz-creator-workspace-v2.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
 $('#import').onclick=()=>$('#file').click();$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>1000000){setStatus('Import refused: file exceeds 1 MB');return}try{const candidate=migrateLegacy(JSON.parse(await f.text()));validateWorkspace(candidate);stop();const previous=workspace;workspace=candidate;try{render();save();setStatus('Imported and validated workspace; no external service was contacted.')}catch(err){workspace=previous;render();throw err}}catch(err){setStatus(`Import refused: ${err.message}`)}e.target.value=''};
+$('#import-midi').onclick=()=>$('#midi-file').click();
+$('#midi-file').onchange=async e=>{
+ const file=e.target.files?.[0];e.target.value='';if(!file)return;
+ if(file.size>2000000){setStatus('MIDI file exceeds 2 MB import limit.');return;}
+ try{
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  const parsed=parseStandardMidi(bytes);
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  const sha256=[...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('');
+  const id='doc:midi-'+sha256.slice(0,24);
+  const title=file.name.replace(/[<>]/g,'').slice(0,120)||'Imported MIDI';
+  const imported=polyphonyDocument(parsed,{id,title,sha256});
+  if(imported.content.length>250000)throw Error('Parsed polyphony exceeds document size limit; use a smaller MIDI file.');
+  const candidate=structuredClone(workspace);
+  if(!candidate.documents.documents.some(d=>d.id===id))candidate.documents.documents.push(imported);
+  let pane=candidate.geometry.panes.find(p=>p.documentId===id);
+  if(!pane){
+   if(candidate.geometry.panes.length<12){
+    const number=Math.max(0,...candidate.geometry.panes.map(p=>Number(p.id.split('-')[1])))+1;
+    const paneId='pane-'+number;
+    pane={id:paneId,kind:'notation',visible:true,documentId:id};
+    candidate.geometry.panes.push(pane);
+    candidate.layers.panes[paneId]={overlap:false,order:['content','teaching','source','annotations','evidence'],enabled:{content:true,teaching:false,source:false,annotations:false,evidence:false}};
+   }else{
+    pane=candidate.geometry.panes.find(p=>p.kind==='notation')||candidate.geometry.panes[0];
+    pane.kind='notation';pane.visible=true;pane.documentId=id;
+   }
+  }
+  pane.visible=true;candidate.geometry.focusId=pane.id;
+  validateWorkspace(candidate);
+  const old=workspace;workspace=candidate;
+  try{render();save();setStatus(`Imported ${parsed.summary.notes} polyphonic MIDI notes from ${parsed.summary.tracks} tracks. Original MIDI digest: ${sha256.slice(0,16)}…`);}
+  catch(err){workspace=old;render();throw err}
+ }catch(err){setStatus('MIDI import refused: '+err.message)}
+};
 $('#reset').onclick=()=>{if(!confirm('Reset local workspace? Export if you want to preserve your edits.'))return;stop();workspace=createWorkspace();save();render()};
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;const visible=geometry().panes.filter(p=>p.visible);if('hjkl'.includes(e.key)&&visible.length){const ix=visible.findIndex(p=>p.id===geometry().focusId);change(()=>geometry().focusId=visible[(Math.max(0,ix)+('hk'.includes(e.key)?-1:1)+visible.length)%visible.length].id)}if('1234'.includes(e.key))change(()=>geometry().layout=LAYOUTS[Number(e.key)-1])});
 render();
