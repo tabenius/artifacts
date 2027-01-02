@@ -8,7 +8,7 @@ contracts=(root/'src/contracts.mjs').read_text(encoding='utf-8').replace('export
 midi=(root/'src/midi-import.mjs').read_text(encoding='utf-8').replace('export function ','function ')
 app=(root/'src/app.mjs').read_text(encoding='utf-8')
 app=re.sub(r'^import .*? from [\'"]\./contracts\.mjs[\'"];\n','',app,count=1)
-app=re.sub(r'^import .*? from [\\'"]\\./midi-import\\.mjs[\\'"];\\n','',app,count=1)
+app=app.replace("import {parseStandardMidi,polyphonyDocument,flattenedPolyphonicNotes} from './midi-import.mjs';\n", '')
 assert not app.startswith('import '), 'unexpected module import'
 assert '<script type="module" src="./src/app.mjs"></script>' in html
 html=html.replace('<script type="module" src="./src/app.mjs"></script>', '<script>\n'+contracts+'\n'+midi+'\n'+app+'\n</script>')
