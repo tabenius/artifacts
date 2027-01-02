@@ -13,7 +13,7 @@ An offline teaching and authoring prototype built around **three independent con
 node --test tests/contracts.test.mjs
 ```
 
-All 54 tests passed in the originating artifact before repository upload (2027-01-02). Tests exercise layouts for 1–12 panes, invalid references, layer duplication and old export migration. CI on the PR is the authoritative repository result.
+Initial 54 tests passed in the originating artifact; after review fixes, 59 tests passed locally on 2027-01-02. Tests exercise layouts for 1–12 panes, invalid references, layer duplication and old export migration. The PR workflow is the authoritative repository result; absent checks do not imply success.
 
 ## Integration roadmap
 
