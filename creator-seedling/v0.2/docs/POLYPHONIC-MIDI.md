@@ -25,7 +25,8 @@ Open the Creator and choose **Import MIDI**. A new `notation` pane displays a no
 ```sh
 cd creator-seedling/v0.2
 node --test tests/*.test.mjs
-python3 tools_build.py
+node tools/build.mjs build
+node tools/build.mjs verify
 ```
 
 The existing offline-build CI workflow validates the parser source, tests, and whether the importer has been inlined into the standalone HTML.
