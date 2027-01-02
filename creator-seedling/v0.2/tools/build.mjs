@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { Script } from 'node:vm';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TARGET = resolve(ROOT, '..', 'ragbaz-creator-seedling-v0.2.zip');
@@ -82,12 +83,15 @@ async function renderStandalone(records) {
   const midi=inlineModule(records.get('src/midi-import.mjs').toString('utf8').replace(/^export\s+(?=(?:const|function)\b)/gm,''), [],'MIDI');
   const app=inlineModule(records.get('src/app.mjs').toString('utf8'), [
     "import {createWorkspace,validateWorkspace,layoutRects,assertTiling,migrateLegacy,sourceDocument,LAYOUTS} from './contracts.mjs';",
-    "import {parseStandardMidi,polyphonyDocument,flattenedPolyphonicNotes} from './midi-import.mjs';"
+    "import {parseStandardMidi,polyphonyDocument,flattenedPolyphonicNotes,validatePolyphony} from './midi-import.mjs';"
   ],'app');
   check(!/^export\s/m.test(contracts+midi+app),'unexpected export in standalone bundle');
   // Inline, classic script: no module resolution, imports, network, or Node APIs at runtime.
   const standalone=html.replace(scriptTag,`<script>\n${contracts}\n${midi}\n${app}\n</script>`);
   check(!standalone.includes(scriptTag) && standalone.includes('function parseStandardMidi('), 'standalone assembly failed');
+  const inline=standalone.match(/<script>([\s\S]*?)<\/script>/);
+  check(inline, 'missing inline script');
+  new Script(inline[1], {filename:'creator-offline.inline.js'});
   return toBytes(standalone);
 }
 async function payloads() {
