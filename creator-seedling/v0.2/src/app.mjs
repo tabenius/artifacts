@@ -1,5 +1,5 @@
 import {createWorkspace,validateWorkspace,layoutRects,assertTiling,migrateLegacy,sourceDocument,LAYOUTS} from './contracts.mjs';
-import {parseStandardMidi,polyphonyDocument,flattenedPolyphonicNotes} from './midi-import.mjs';
+import {parseStandardMidi,polyphonyDocument,flattenedPolyphonicNotes,validatePolyphony} from './midi-import.mjs';
 const $=s=>document.querySelector(s),storeKey='ragbaz.creator.workspace.v2';
 let workspace;try{workspace=migrateLegacy(JSON.parse(localStorage.getItem(storeKey)||'null'));}catch{workspace=createWorkspace()}
 const geometry=()=>workspace.geometry,docs=()=>workspace.documents.documents;
@@ -17,13 +17,16 @@ const LAYER_NAMES={content:'Content',teaching:'Teaching',source:'Source',annotat
 function content(p){const d=doc(p.documentId);if(!d)return '<div class="error">Missing document</div>';switch(p.kind){
 case 'lesson':return `<div class="rendered" data-preview="${text(d.id)}">${markup(d.content)}</div>`;
 case 'source':return `<p class="tiny">One document identity, multiple projections. Edits immediately update lesson previews.</p><textarea data-editor="${text(d.id)}" aria-label="Markdoc source">${text(d.content)}</textarea><button data-bold="${text(d.id)}">Bold selection</button>`;
-case 'notation':{let imported;try{imported=JSON.parse(d.content)}catch{}if(imported?.schema==='ragbaz.polyphony/v1'){
-const notes=flattenedPolyphonicNotes(imported);
-const limits={low:Math.min(...notes.map(n=>n.pitch),60),high:Math.max(...notes.map(n=>n.pitch),72)};
-const maxTick=Math.max(1,...imported.tracks.map(t=>t.endTick));
-const roll=notes.slice(0,2000).map(n=>`<rect x="${Math.max(0,Math.min(600,n.startTick/maxTick*600))}" y="${(limits.high-n.pitch)*8+4}" width="${Math.max(1,n.durationTicks/maxTick*600)}" height="7" fill="var(--accent)"><title>Track ${n.track+1}, channel ${n.channel+1}, MIDI ${n.pitch}, velocity ${n.velocity}</title></rect>`).join('');
-const h=Math.max(40,Math.min(300,(limits.high-limits.low+1)*8+8));
-return `<h2>Imported polyphonic MIDI</h2><p class="tiny">${imported.summary.notes} notes in ${imported.summary.tracks} tracks · PPQ ${imported.source.ppq} · ${imported.tempo.length} tempo event(s)</p><svg class="pianoroll" viewBox="0 0 600 ${h}" role="img" aria-label="Imported notes overlap on a multi-voice piano roll">${roll}</svg><p class="tiny">Read-only polyphonic projection; original tick timing and controllers are retained in the document. Audio playback and editable voice assignment are subsequent features.</p>${imported.warnings.length?`<p class="warn">${imported.warnings.length} MIDI import warning(s); see document source</p>`:''}`;
+case 'notation':{let imported;try{imported=JSON.parse(d.content)}catch{}
+if(imported?.schema==='ragbaz.polyphony/v1'){
+ try{validatePolyphony(imported)}catch(err){return `<p class="error">${text(err.message)}</p>`;}
+ const notes=flattenedPolyphonicNotes(imported);
+ const lo=notes.length?Math.min(...notes.map(n=>n.pitch)):60;
+ const hi=notes.length?Math.max(...notes.map(n=>n.pitch)):72;
+ const pitchSpan=Math.max(1,hi-lo+1),height=Math.max(40,Math.min(300,pitchSpan*8+8));
+ const scale=Math.min(8,(height-8)/pitchSpan),maxTick=Math.max(1,...imported.tracks.map(t=>t.endTick));
+ const roll=notes.slice(0,2000).map(n=>`<rect x="${Math.max(0,Math.min(599,n.startTick/maxTick*599))}" y="${(hi-n.pitch)*scale+4}" width="${Math.max(1,Math.min(600,n.durationTicks/maxTick*600))}" height="${Math.max(1,Math.min(7,scale-1))}" fill="var(--accent)"><title>Track ${n.track+1}, channel ${n.channel+1}, MIDI ${n.pitch}, velocity ${n.velocity}</title></rect>`).join('');
+ return `<h2>Imported polyphonic MIDI</h2><p class="tiny">${text(imported.summary.notes)} notes in ${text(imported.summary.tracks)} tracks · PPQ ${text(imported.source.ppq)} · ${text(imported.tempo.length)} tempo event(s)</p><svg class="pianoroll" viewBox="0 0 600 ${height}" role="img" aria-label="Imported notes overlap on a multi-voice piano roll">${roll}</svg><p class="tiny">Read-only polyphonic projection; original tick timing and controllers are retained in the document. Audio playback and editable voice assignment are subsequent features.</p>${imported.warnings.length?`<p class="warn">${text(imported.warnings.length)} MIDI import warning(s); see document source</p>`:''}`;
 }
 const {midi,bpm}=noteData();return `<h2>Original piano miniature</h2><p class="tiny">16-step pedagogical composition; NOT a transcription of Flyktsoda.</p><div class="score">${midi.map((n,i)=>`<button class="step" data-step="${i}" data-midi="${n}">${names(n)} · ${i+1}</button>`).join('')}</div><button data-action="play">▶ Play</button> <button data-action="stop">■ Stop</button><label> BPM <input data-bpm type="number" min="30" max="200" value="${bpm}"></label><svg class="pianoroll" viewBox="0 0 640 120" role="img" aria-label="Original piano roll with sixteen note events">${Array.from({length:6},(_,k)=>`<path d="M0 ${10+k*20} H640" stroke="var(--edge)"/>`).join('')}${midi.map((n,i)=>`<rect x="${i*640/midi.length+2}" y="${100-(n-55)*5}" width="${640/midi.length-4}" height="9" rx="2" fill="var(--accent)"/>`).join('')}</svg>`}
 case 'diagnostics':{const rects=layoutRects(geometry());let tiling='Valid';try{assertTiling(rects)}catch(e){tiling=e.message}return `<h2>Diagnostics</h2><p class="success">✓ Independent contracts validated</p><p class="success">✓ Pane tiling: ${text(tiling)}</p><p class="warn">⚠ Proposed fleet integration is not operational</p><p class="warn">⚠ No licensed song material supplied</p><div class="mini-grid"><span>Visible</span><strong>${rects.length}</strong><span>Pane count</span><strong>${geometry().panes.length}</strong><span>Document identities</span><strong>${docs().length}</strong><span>Layout</span><strong>${geometry().layout}</strong></div>`}
