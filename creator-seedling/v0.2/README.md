@@ -26,3 +26,17 @@ The example discusses the Ebba Grön / Thåström / Imperiet context and Steget'
 ## Source lineage
 
 The ZIP delivered in the original Creator v0.2 conversation contains an offline standalone HTML edition, modular UI, contract tests and handoff. This repository PR is incrementally incorporating the source. Never present incomplete contents as a complete deployment.
+
+## Polyphonic MIDI import (experimental)
+
+The **Import MIDI** action reads local Standard MIDI Files (SMF formats 0/1)
+into a separate `kind: music` document using the proposed
+`ragbaz.polyphony/v1` representation. It preserves overlapping notes,
+tracks, channels, MIDI tick timing, tempo changes, and selected performance
+controller data. The imported material appears in a read-only multi-voice
+piano-roll pane. The original demonstration remains unchanged.
+
+This is not yet a MIDI performance engine, score transcriber, or lossless MIDI
+round-trip. Read [POLYPHONIC-MIDI.md](docs/POLYPHONIC-MIDI.md) for parsing limits,
+provenance and unsupported formats. Run `node --test tests/*.test.mjs` to include
+polyphonic importer regression tests.
