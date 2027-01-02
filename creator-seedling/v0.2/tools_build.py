@@ -5,11 +5,13 @@ import re, json, zipfile, hashlib
 root=Path(__file__).parent
 html=(root/'index.html').read_text(encoding='utf-8')
 contracts=(root/'src/contracts.mjs').read_text(encoding='utf-8').replace('export const ','const ').replace('export function ','function ')
+midi=(root/'src/midi-import.mjs').read_text(encoding='utf-8').replace('export function ','function ')
 app=(root/'src/app.mjs').read_text(encoding='utf-8')
 app=re.sub(r'^import .*? from [\'"]\./contracts\.mjs[\'"];\n','',app,count=1)
+app=re.sub(r'^import .*? from [\\'"]\\./midi-import\\.mjs[\\'"];\\n','',app,count=1)
 assert not app.startswith('import '), 'unexpected module import'
 assert '<script type="module" src="./src/app.mjs"></script>' in html
-html=html.replace('<script type="module" src="./src/app.mjs"></script>', '<script>\n'+contracts+'\n'+app+'\n</script>')
+html=html.replace('<script type="module" src="./src/app.mjs"></script>', '<script>\n'+contracts+'\n'+midi+'\n'+app+'\n</script>')
 (root/'creator-offline.html').write_text(html,encoding='utf-8')
 manifest={"schema":"ragbaz.creator-artifact-manifest/v1","artifact":"RAGBAZ Creator / Seedling v0.2","files":{}}
 for f in sorted(root.rglob('*')):
