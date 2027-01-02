@@ -89,3 +89,26 @@ export function flattenedPolyphonicNotes(parsed){
  return parsed.tracks.flatMap(t=>t.notes.map(n=>({...n,quarter:n.startTick/parsed.source.ppq,durationQuarter:n.durationTicks/parsed.source.ppq})))
  .sort((a,b)=>a.startTick-b.startTick||a.track-b.track||a.channel-b.channel||a.pitch-b.pitch);
 }
+
+/** Validate polyphony imported through workspace JSON before any HTML projection. */
+export function validatePolyphony(parsed){
+ const bad=message=>{throw new Error('Invalid polyphonic MIDI document: '+message)};
+ const integer=(n,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+ if(!parsed||typeof parsed!=='object'||parsed.schema!=='ragbaz.polyphony/v1')bad('schema');
+ if(!parsed.source||![0,1].includes(parsed.source.format)||!integer(parsed.source.ppq,1,32767))bad('source');
+ if(!Array.isArray(parsed.tracks)||parsed.tracks.length>128||!Array.isArray(parsed.tempo)||parsed.tempo.length>250000)bad('tracks or tempo');
+ if(!parsed.summary||!integer(parsed.summary.notes,0,250000)||!integer(parsed.summary.tracks,0,128)||parsed.summary.tracks!==parsed.tracks.length)bad('summary');
+ let total=0;
+ for(const track of parsed.tracks){
+  if(!track||!integer(track.index,0,127)||!integer(track.endTick)||!Array.isArray(track.notes)||track.notes.length>250000)bad('track');
+  total+=track.notes.length;if(total>250000)bad('note limit');
+  for(const note of track.notes){
+   if(!note||!integer(note.pitch,0,127)||!integer(note.channel,0,15)||!integer(note.velocity,0,127)||!integer(note.startTick)||!integer(note.durationTicks)||note.startTick+note.durationTicks>Number.MAX_SAFE_INTEGER)bad('note');
+   if(note.track!==track.index)bad('note track mismatch');
+  }
+ }
+ if(total!==parsed.summary.notes)bad('note count mismatch');
+ for(const tempo of parsed.tempo)if(!tempo||!integer(tempo.tick)||!integer(tempo.usPerQuarter,1,0xffffff))bad('tempo');
+ if(!Array.isArray(parsed.warnings)||parsed.warnings.length>250000)bad('warnings');
+ return true;
+}
