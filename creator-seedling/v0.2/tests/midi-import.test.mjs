@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseStandardMidi,polyphonyDocument,flattenedPolyphonicNotes} from '../src/midi-import.mjs';
+import {parseStandardMidi,polyphonyDocument,flattenedPolyphonicNotes,validatePolyphony} from '../src/midi-import.mjs';
 import {validateDocumentIndex} from '../src/contracts.mjs';
 const u16=n=>[(n>>8)&255,n&255],u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
 const vlq=n=>{const a=[n&127];while(n>>=7)a.unshift((n&127)|128);return a};
@@ -42,4 +42,26 @@ test('malformed, unsupported and truncated inputs fail',()=>{
 test('note-on velocity zero closes note and running status works',()=>{
  const t=[0,0x90,60,80,...vlq(240),60,0,...end];
  const p=parseStandardMidi(smf(0,480,[t]));assert.equal(p.tracks[0].notes[0].durationTicks,240);
+});
+
+test('reject imported workspace polyphony with forged HTML summary',()=>{
+ const p=parseStandardMidi(smf(0,480,[[0,0x90,60,90,...vlq(480),0x80,60,0,...end]]));
+ assert.equal(validatePolyphony(p),true);
+ p.summary.notes='<img src=x onerror=alert(1)>';
+ assert.throws(()=>validatePolyphony(p),/summary/);
+});
+test('reject malicious or nonsensical note timing and pitch',()=>{
+ const p=parseStandardMidi(smf(0,480,[[0,0x90,60,90,...vlq(480),0x80,60,0,...end]]));
+ p.tracks[0].notes[0].pitch='70" onmouseover="alert(1)';
+ assert.throws(()=>validatePolyphony(p),/note/);
+ p.tracks[0].notes[0].pitch=60;
+ p.tracks[0].notes[0].durationTicks=Infinity;
+ assert.throws(()=>validatePolyphony(p),/note/);
+});
+test('polyphonic validator accepts a document spanning the full MIDI pitch range',()=>{
+ const t=[0,0x90,0,80,0,127,80,...vlq(480),0x80,0,0,0,127,0,...end];
+ const p=parseStandardMidi(smf(0,480,[t]));
+ assert.equal(validatePolyphony(p),true);
+ assert.equal(p.tracks[0].notes[0].pitch,0);
+ assert.equal(p.tracks[0].notes[1].pitch,127);
 });
