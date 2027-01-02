@@ -22,10 +22,11 @@ jobs:
         run: |
           node --check creator-seedling/v0.2/src/contracts.mjs
           node --check creator-seedling/v0.2/src/app.mjs
+          node --check creator-seedling/v0.2/src/midi-import.mjs
           node --check creator-seedling/v0.2/tests/contracts.test.mjs
       - name: Contract tests
         working-directory: creator-seedling/v0.2
-        run: node --test tests/contracts.test.mjs
+        run: node --test tests/*.test.mjs
       - name: Offline build and ZIP validation
         working-directory: creator-seedling/v0.2
         run: |
@@ -45,6 +46,8 @@ jobs:
               assert any(n.endswith('/creator-offline.html') for n in z.namelist())
           standalone=(root/'creator-offline.html').read_text()
           assert '<script>' in standalone and 'const VERSIONS=' in standalone
+          assert 'function parseStandardMidi(' in standalone
+          assert './midi-import.mjs' not in standalone
           assert 'src="./src/app.mjs"' not in standalone
           print('offline build and SHA-256 manifest verified')
           PY
