@@ -23,31 +23,19 @@ jobs:
           node --check creator-seedling/v0.2/src/contracts.mjs
           node --check creator-seedling/v0.2/src/app.mjs
           node --check creator-seedling/v0.2/src/midi-import.mjs
+          node --check creator-seedling/v0.2/tools/build.mjs
           node --check creator-seedling/v0.2/tests/contracts.test.mjs
       - name: Contract tests
         working-directory: creator-seedling/v0.2
         run: node --test tests/*.test.mjs
-      - name: Offline build and ZIP validation
+      - name: Build and verify offline artifact with Node.js
         working-directory: creator-seedling/v0.2
         run: |
-          python3 tools_build.py
-          python3 - <<'PY'
-          from pathlib import Path
-          import json,hashlib,zipfile
-          root=Path('.')
-          manifest=json.loads((root/'manifest.sha256.json').read_text())
-          for rel,metadata in manifest['files'].items():
-              payload=(root/rel).read_bytes()
-              assert len(payload)==metadata['bytes'],rel
-              assert hashlib.sha256(payload).hexdigest()==metadata['sha256'],rel
-          archive=Path('..')/'ragbaz-creator-seedling-v0.2.zip'
-          with zipfile.ZipFile(archive) as z:
-              assert z.testzip() is None
-              assert any(n.endswith('/creator-offline.html') for n in z.namelist())
-          standalone=(root/'creator-offline.html').read_text()
-          assert '<script>' in standalone and 'const VERSIONS=' in standalone
-          assert 'function parseStandardMidi(' in standalone
-          assert './midi-import.mjs' not in standalone
-          assert 'src="./src/app.mjs"' not in standalone
-          print('offline build and SHA-256 manifest verified')
-          PY
+          node tools/build.mjs build
+          node tools/build.mjs verify
+          first=$(sha256sum ../ragbaz-creator-seedling-v0.2.zip | cut -d' ' -f1)
+          node tools/build.mjs build
+          node tools/build.mjs verify
+          second=$(sha256sum ../ragbaz-creator-seedling-v0.2.zip | cut -d' ' -f1)
+          test "$first" = "$second"
+          echo "Reproducible, verified Node-built browser artifact: $second"
