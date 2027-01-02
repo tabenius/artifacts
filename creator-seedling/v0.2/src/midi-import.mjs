@@ -5,7 +5,7 @@
  */
 const reject = m => {throw new Error('MIDI import: '+m)};
 const MAX_BYTES=2_000_000, MAX_TRACKS=128, MAX_EVENTS=250_000;
-const text=(bytes)=>new TextDecoder('utf-8',{fatal:false}).decode(bytes);
+const decodeMidiText=(bytes)=>new TextDecoder('utf-8',{fatal:false}).decode(bytes);
 export function parseStandardMidi(input){
  const b=input instanceof Uint8Array?input:new Uint8Array(input);
  if(b.byteLength<14||b.byteLength>MAX_BYTES)reject('file size must be 14 bytes to 2 MB');
@@ -49,7 +49,7 @@ export function parseStandardMidi(input){
     if(type===0x2f){ended=true;if(pos!==end)warnings.push('Trailing bytes after track end '+track);pos=end;break}
     if(type===0x51){if(size!==3)reject('invalid tempo event');const us=raw[0]*65536+raw[1]*256+raw[2];if(!us)reject('zero tempo');tempo.push({tick,usPerQuarter:us,track})}
     if(type===0x58&&size===4)timeSignatures.push({tick,numerator:raw[0],denominator:2**raw[1],track});
-    if(type===0x03)name=text(raw).slice(0,200);
+    if(type===0x03)name=decodeMidiText(raw).slice(0,200);
     continue;
    }
    if(status===0xf0||status===0xf7){const size=vlq(end);need(size,end);pos+=size;warnings.push('SysEx skipped on track '+track);continue}
